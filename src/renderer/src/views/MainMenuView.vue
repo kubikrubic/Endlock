@@ -1,13 +1,18 @@
 <script setup lang="ts">
 import { useNavigationStore } from '../stores/navigation'
+import { useAuthStore } from '../stores/auth'
 
 const navigation = useNavigationStore()
+const auth = useAuthStore()
 </script>
 
 <template>
   <main class="main-menu">
     <h1>ENDLOCK</h1>
     <p class="subtitle">Survive the darkness</p>
+    <p class="auccount-status">
+      {{ auth.user ? auth.user.username : 'Гостевой режим' }}
+    </p>
 
     <div class="menu-buttons">
       <button @click="navigation.navigateTo('level-select')">
@@ -18,8 +23,15 @@ const navigation = useNavigationStore()
         Таблица лидеров
       </button>
 
-      <button @click="navigation.navigateTo('login')">
+      <button
+        v-if="!auth.isAuthenticated"
+        @click="navigation.navigateTo('login')"
+      >
         Войти в аккаунт
+      </button>
+
+      <button v-else @click="auth.logout()">
+        Выйти из аккаунта
       </button>
     </div>
     <p class="version">Prototype · v0.1</p>
@@ -99,5 +111,11 @@ h1 {
   font-size: 12px;
   letter-spacing: 3px;
   text-transform: uppercase;
+}
+
+.account-status {
+  margin: 0 0 20px;
+  color: #a99288;
+  font-size: 14px;
 }
 </style>

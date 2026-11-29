@@ -3,6 +3,7 @@ import { useNavigationStore } from './stores/navigation'
 import MainMenuView from './views/MainMenuView.vue'
 import LevelSelectView from './views/LevelSelectView.vue'
 import ResultsView from './views/ResultsView.vue'
+import AuthView from './views/AuthView.vue'
 
 const navigation = useNavigationStore()
 </script>
@@ -18,6 +19,13 @@ const navigation = useNavigationStore()
 
   <ResultsView
     v-else-if="navigation.currentScreen === 'results'"
+  />
+
+  <AuthView
+    v-else-if="
+      navigation.currentScreen === 'login' ||
+      navigation.currentScreen == 'register'
+    "
   />
 
   <main v-else>
