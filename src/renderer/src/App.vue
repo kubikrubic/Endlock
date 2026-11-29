@@ -1,12 +1,24 @@
 <script setup lang="ts">
 import { useNavigationStore } from './stores/navigation'
 import MainMenuView from './views/MainMenuView.vue'
+import LevelSelectView from './views/LevelSelectView.vue'
+import ResultsView from './views/ResultsView.vue'
 
 const navigation = useNavigationStore()
 </script>
 
 <template>
-  <MainMenuView v-if="navigation.currentScreen === 'menu'" />
+  <MainMenuView
+    v-if="navigation.currentScreen === 'menu'"
+  />
+
+  <LevelSelectView
+    v-else-if="navigation.currentScreen === 'level-select'"
+  />
+
+  <ResultsView
+    v-else-if="navigation.currentScreen === 'results'"
+  />
 
   <main v-else>
     <h2>{{ navigation.currentScreen }}</h2>

@@ -22,3 +22,67 @@ button {
   font: inherit;
   cursor: pointer;
 }
+
+.screen {
+  min-height: 100vh;
+  padding: 32px;
+
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+
+  background: radial-gradient(
+    ellipse at center,
+    #352027,
+    #0b0b10 80%
+  );
+}
+
+.screen-title {
+  margin: 0;
+  font-family: Georgia, serif;
+  font-size: 42px;
+  letter-spacing: 5px;
+  text-transform: uppercase;
+  text-shadow: 0 0 20px #873e48;
+}
+
+.screen-subtitle {
+  margin: 12px 0 32px;
+  color: #a99288;
+  text-align: center;
+}
+
+.ui-button {
+  min-width: 140px;
+  padding: 14px 24px;
+
+  border: 1px solid #60444b;
+  border-radius: 4px;
+
+  background: #261c23;
+  color: #e6d9c5;
+
+  transition: 0.2s;
+}
+
+.ui-button--primary {
+  background: #693039;
+  border-color: #a25b62;
+}
+
+.ui-button:hover:not(:disabled) {
+  background: #873e48;
+  border-color: #c47b82;
+  transform: translateY(-2px);
+}
+
+.ui-button:active:not(:disabled) {
+  transform: translateY(0);
+}
+
+.ui-button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
