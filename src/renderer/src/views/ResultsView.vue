@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { useNavigationStore } from '../stores/navigation'
 import { useSessionStore } from '../stores/session'
+import { formatDuration } from '../utils/formatDuration'
 
 const navigation = useNavigationStore()
 const session = useSessionStore()
@@ -66,7 +67,7 @@ function playAgain(): void {
 
           <div class="stat">
             <span>Время выживания</span>
-            <strong>{{ result.elapsedTime }}</strong>
+            <strong>{{ formatDuration(result.elapsedTime) }}</strong>
           </div>
 
           <div class="stat">

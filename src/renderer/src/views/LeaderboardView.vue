@@ -3,6 +3,7 @@ import { ref, onMounted } from 'vue'
 import { useNavigationStore } from '../stores/navigation'
 import { getLeaderboard } from '../services/api'
 import type { LeaderboardEntry } from '../types/leaderboard'
+import { formatDuration } from '../utils/formatDuration'
 
 const navigation = useNavigationStore()
 
@@ -80,6 +81,7 @@ onMounted(loadLeaderboard)
                             <th>Очки</th>
                             <th>Уровень</th>
                             <th>Убийства</th>
+                            <th>Время</th>
                             <th>Исход</th>
                         </tr>
                     </thead>
@@ -100,6 +102,7 @@ onMounted(loadLeaderboard)
                             </td>
                             <td>{{ entry.heroLevel }}</td>
                             <td>{{ entry.kills }}</td>
+                            <td>{{ formatDuration(entry.duration) }}</td>
                             <td
                                 :class="entry.victory
                                     ? 'victory'
