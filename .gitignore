@@ -5,5 +5,11 @@ out
 .eslintcache
 *.log*
 
+# Серверная часть
+/server/node_modules/
+/server/dist/
+/server/data/
+/server/.env
+
 # Временные файлы конфигурации Electron Vite
 electron.vite.config.ts.*.mjs

@@ -1,7 +1,11 @@
 <script setup lang="ts">
 import { useNavigationStore } from './stores/navigation'
 import MainMenuView from './views/MainMenuView.vue'
-import EngineTest from './components/EngineTest.vue'
+import LevelSelectView from './views/LevelSelectView.vue'
+import ResultsView from './views/ResultsView.vue'
+import AuthView from './views/AuthView.vue'
+import LeaderboardView from './views/LeaderboardView.vue'
+import GameView from './views/GameView.vue'
 
 const navigation = useNavigationStore()
 </script>
@@ -11,8 +15,27 @@ const navigation = useNavigationStore()
     v-if="navigation.currentScreen === 'menu'"
   />
 
-  <EngineTest
+  <LevelSelectView
     v-else-if="navigation.currentScreen === 'level-select'"
+  />
+
+  <GameView
+    v-else-if="navigation.currentScreen === 'game'"
+  />
+
+  <ResultsView
+    v-else-if="navigation.currentScreen === 'results'"
+  />
+
+  <AuthView
+    v-else-if="
+      navigation.currentScreen === 'login' ||
+      navigation.currentScreen === 'register'
+    "
+  />
+
+  <LeaderboardView
+    v-else-if="navigation.currentScreen === 'leaderboard'"
   />
 
   <main v-else>
