@@ -1,3 +1,4 @@
+/** Параметры временного интервала и состава волны противников. */
 export interface WaveConfig {
   startTime: number
   endTime: number

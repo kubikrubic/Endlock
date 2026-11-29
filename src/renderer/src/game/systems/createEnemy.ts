@@ -3,6 +3,7 @@ import type { Enemy } from '../entities/Enemy'
 import type { Vector2 } from '../types/Vector2'
 import type { EnemyDefinition } from '../levels/EnemyDefinition'
 
+/** Создаёт валидную сущность противника без добавления её в игровой мир. */
 export function createEnemy(
   context: GameContext,
   definition: EnemyDefinition,

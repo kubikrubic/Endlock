@@ -1,3 +1,4 @@
+/** Балансовые и визуальные данные разновидности противника. */
 export interface EnemyDefinition {
   id: string
   name: string

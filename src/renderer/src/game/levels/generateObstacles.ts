@@ -1,6 +1,7 @@
 import type { Vector2 } from '../types/Vector2'
 import type { ObstacleConfig } from './ObstacleConfig'
 
+/** Параметры генерации размещения препятствий на карте. */
 export interface GenerateObstaclesParams {
   worldWidth: number
   worldHeight: number
@@ -23,6 +24,7 @@ function mulberry32(seed: number): () => number {
   }
 }
 
+/** Детерминированно генерирует препятствия с учётом свободной зоны и границ карты. */
 export function generateObstacles(params: GenerateObstaclesParams, seed: number): ObstacleConfig[] {
   const random = mulberry32(seed)
   const obstacles: ObstacleConfig[] = []

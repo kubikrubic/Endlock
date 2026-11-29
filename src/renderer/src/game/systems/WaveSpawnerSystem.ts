@@ -11,7 +11,16 @@ const SPAWN_ATTEMPTS = 24
 const NORMAL_SPAWN_MIN_RADIUS = 700
 const NORMAL_SPAWN_MAX_RADIUS = 850
 const BOSS_SPAWN_RADIUS = 600
+// Размер видимой области игрового экрана в игровых единицах.
+const SCREEN_WIDTH = 1280
+const SCREEN_HEIGHT = 720
+const SPAWN_VISIBILITY_PADDING = 40
+const MIN_SPAWN_INTERVAL = 0.1
+const MAX_BATCHES_PER_UPDATE = 5
 
+/**
+ * Создаёт обычных противников и босса по расписанию уровня.
+ */
 export class WaveSpawnerSystem implements GameSystem {
   private spawnTimer = 0
   private bossSpawned = false
@@ -21,14 +30,14 @@ export class WaveSpawnerSystem implements GameSystem {
     private readonly random: () => number = Math.random
   ) {}
 
+  /** Обновляет таймеры и создаёт положенных по времени противников. */
   update(context: GameContext, deltaTime: number): void {
     if (context.world.status !== 'running') {
       return
     }
 
     if (!this.bossSpawned && context.world.elapsedTime >= this.level.duration) {
-      this.spawnBoss(context)
-      this.bossSpawned = true
+      this.bossSpawned = this.spawnBoss(context)
     }
 
     const wave = this.getWave(context.world.elapsedTime)
@@ -36,13 +45,20 @@ export class WaveSpawnerSystem implements GameSystem {
       return
     }
 
+    const spawnInterval = Math.max(wave.spawnInterval, MIN_SPAWN_INTERVAL)
     this.spawnTimer += deltaTime
-    while (this.spawnTimer >= wave.spawnInterval) {
-      this.spawnTimer -= wave.spawnInterval
+    let batchesSpawned = 0
+    while (this.spawnTimer >= spawnInterval && batchesSpawned < MAX_BATCHES_PER_UPDATE) {
+      this.spawnTimer -= spawnInterval
       this.spawnWaveBatch(context, wave)
+      batchesSpawned += 1
+    }
+    if (this.spawnTimer >= spawnInterval) {
+      this.spawnTimer = 0
     }
   }
 
+  /** Сбрасывает таймер и состояние босса для новой игровой сессии. */
   reset(): void {
     this.spawnTimer = 0
     this.bossSpawned = false
@@ -99,12 +115,14 @@ export class WaveSpawnerSystem implements GameSystem {
     return wave.enemyTypes[wave.enemyTypes.length - 1].enemyType
   }
 
-  private spawnBoss(context: GameContext): void {
+  private spawnBoss(context: GameContext): boolean {
     const definition = getEnemyDefinition(this.level.boss.enemyType)
     const position = this.findSpawnPositionAtRadius(context, definition.radius, BOSS_SPAWN_RADIUS)
-    if (position) {
-      context.world.enemies.push(createEnemy(context, definition, position))
+    if (!position) {
+      return false
     }
+    context.world.enemies.push(createEnemy(context, definition, position))
+    return true
   }
 
   private findSpawnPosition(context: GameContext, enemyRadius: number): Vector2 | null {
@@ -126,7 +144,10 @@ export class WaveSpawnerSystem implements GameSystem {
         y: context.world.player.position.y + Math.sin(angle) * desiredRadius
       }
       const clamped = this.clampToWorld(context, position, enemyRadius)
-      if (!this.pointInsideObstacle(context, clamped, enemyRadius)) {
+      if (
+        !this.isPositionVisible(context, clamped) &&
+        !this.pointInsideObstacle(context, clamped, enemyRadius)
+      ) {
         return clamped
       }
     }
@@ -138,12 +159,24 @@ export class WaveSpawnerSystem implements GameSystem {
         y: context.world.player.position.y + Math.sin(angle) * desiredRadius
       }
       const clamped = this.clampToWorld(context, fallbackPosition, enemyRadius)
-      if (!this.pointInsideObstacle(context, clamped, enemyRadius)) {
+      if (
+        !this.isPositionVisible(context, clamped) &&
+        !this.pointInsideObstacle(context, clamped, enemyRadius)
+      ) {
         return clamped
       }
     }
 
     return null
+  }
+
+  private isPositionVisible(context: GameContext, position: Vector2): boolean {
+    const horizontalLimit = SCREEN_WIDTH / 2 + SPAWN_VISIBILITY_PADDING
+    const verticalLimit = SCREEN_HEIGHT / 2 + SPAWN_VISIBILITY_PADDING
+    return (
+      Math.abs(position.x - context.world.player.position.x) < horizontalLimit &&
+      Math.abs(position.y - context.world.player.position.y) < verticalLimit
+    )
   }
 
   private clampToWorld(context: GameContext, position: Vector2, enemyRadius: number): Vector2 {

@@ -18,6 +18,7 @@ export const LEVELS: Record<string, LevelConfig> = {
 
 export const LEVEL_ORDER: string[] = ['forest', 'dungeon']
 
+/** Возвращает конфигурацию уровня или сообщает о неизвестном идентификаторе. */
 export function getLevelConfig(id: string): LevelConfig {
   const level = LEVELS[id]
   if (!level) {

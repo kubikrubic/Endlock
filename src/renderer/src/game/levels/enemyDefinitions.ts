@@ -101,6 +101,7 @@ export const ENEMY_DEFINITIONS: Record<string, EnemyDefinition> = {
   }
 }
 
+/** Возвращает определение противника или сообщает о неизвестном идентификаторе. */
 export function getEnemyDefinition(id: string): EnemyDefinition {
   const definition = ENEMY_DEFINITIONS[id]
   if (!definition) {
