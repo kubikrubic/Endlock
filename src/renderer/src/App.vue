@@ -5,6 +5,7 @@ import LevelSelectView from './views/LevelSelectView.vue'
 import ResultsView from './views/ResultsView.vue'
 import AuthView from './views/AuthView.vue'
 import LeaderboardView from './views/LeaderboardView.vue'
+import EngineTest from './components/EngineTest.vue'
 
 const navigation = useNavigationStore()
 </script>
@@ -18,6 +19,10 @@ const navigation = useNavigationStore()
     v-else-if="navigation.currentScreen === 'level-select'"
   />
 
+  <EngineTest
+    v-else-if="navigation.currentScreen === 'game'"
+  />
+
   <ResultsView
     v-else-if="navigation.currentScreen === 'results'"
   />
@@ -25,7 +30,7 @@ const navigation = useNavigationStore()
   <AuthView
     v-else-if="
       navigation.currentScreen === 'login' ||
-      navigation.currentScreen == 'register'
+      navigation.currentScreen === 'register'
     "
   />
 
