@@ -4,3 +4,6 @@ out
 .DS_Store
 .eslintcache
 *.log*
+
+# Временные файлы конфигурации Electron Vite
+electron.vite.config.ts.*.mjs
