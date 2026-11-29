@@ -14,6 +14,10 @@ import { DefaultDamageService } from './DefaultDamageService'
 import { GameWorldFactory } from './GameWorldFactory'
 import { createGameSnapshot } from './createGameSnapshot'
 
+import { KeyboardInput } from '../input/KeyboardInput'
+import { MovementSystem } from '../systems/MovementSystem'
+import { CanvasRenderer } from '../rendering/CanvasRenderer'
+
 /**
  * Центральный компонент управления игровой сессией.
  */
@@ -46,9 +50,19 @@ export class GameEngine implements GameSession {
   private snapshotTimer = 0
   private readonly snapshotInterval = 0.1
 
-  constructor(_canvas: HTMLCanvasElement) {
+  private readonly input: KeyboardInput
+  private readonly renderer: CanvasRenderer
+
+  constructor(canvas: HTMLCanvasElement) {
+    this.renderer = new CanvasRenderer(canvas)
+    this.input = new KeyboardInput()
+
+    this.systems.push(
+        new MovementSystem(this.input)
+    )
+
     this.events.subscribe((event) => {
-      this.handleEvent(event)
+        this.handleEvent(event)
     })
   }
 
@@ -63,6 +77,7 @@ export class GameEngine implements GameSession {
     const level = this.resolveLevel(levelId)
 
     this.loop.stop()
+    this.input.clear()
     this.idGenerator.reset()
 
     this.levelId = levelId
@@ -78,6 +93,8 @@ export class GameEngine implements GameSession {
     this.snapshotTimer = 0
     this.world.status = 'running'
 
+    this.renderer.render(this.world)
+
     this.loop.start()
     this.publishSnapshot()
   }
@@ -92,6 +109,7 @@ export class GameEngine implements GameSession {
 
     this.world.status = 'paused'
     this.loop.stop()
+    this.input.clear()
     this.publishSnapshot()
   }
 
@@ -105,6 +123,7 @@ export class GameEngine implements GameSession {
 
     this.world.status = 'running'
     this.loop.start()
+    this.input.clear()
     this.publishSnapshot()
   }
 
@@ -113,6 +132,8 @@ export class GameEngine implements GameSession {
    */
   stop(): void {
     this.loop.stop()
+    this.input.clear()
+    this.renderer.clear()
 
     this.world = null
     this.context = null
@@ -165,6 +186,8 @@ export class GameEngine implements GameSession {
     this.events.clear()
 
     this.systems.length = 0
+
+    this.input.dispose()
   }
 
   /**
@@ -187,6 +210,12 @@ export class GameEngine implements GameSession {
     for (const system of this.systems) {
       if (this.context !== context || world.status !== 'running') {
         break
+      }
+
+      this.renderer.render(world)
+
+      if(world.status !== 'running') {
+        return
       }
 
       system.update(context, deltaTime)
