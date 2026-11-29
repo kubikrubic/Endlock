@@ -18,6 +18,10 @@ import { KeyboardInput } from '../input/KeyboardInput'
 import { MovementSystem } from '../systems/MovementSystem'
 import { CanvasRenderer } from '../rendering/CanvasRenderer'
 
+import { getLevelConfig, createObstacleEntities } from '../levels'
+import { WaveSpawnerSystem } from '../systems/WaveSpawnerSystem'
+import { EnemyAISystem } from '../systems/EnemyAISystem'
+
 /**
  * Центральный компонент управления игровой сессией.
  */
@@ -47,6 +51,8 @@ export class GameEngine implements GameSession {
 
   private readonly systems: GameSystem[] = []
 
+  private spawner: WaveSpawnerSystem | null = null
+
   private snapshotTimer = 0
   private readonly snapshotInterval = 0.1
 
@@ -57,10 +63,6 @@ export class GameEngine implements GameSession {
     this.renderer = new CanvasRenderer(canvas)
     this.input = new KeyboardInput()
 
-    this.systems.push(
-        new MovementSystem(this.input)
-    )
-
     this.events.subscribe((event) => {
         this.handleEvent(event)
     })
@@ -69,6 +71,9 @@ export class GameEngine implements GameSession {
   /**
    * Запускает новую игровую сессию.
    */
+  /**
+ * Запускает новую игровую сессию.
+ */
   start(levelId: LevelId): void {
     if (this.disposed) {
       return
@@ -89,6 +94,25 @@ export class GameEngine implements GameSession {
       damage: this.damage,
       createEntityId: () => this.idGenerator.generate()
     }
+
+    // Создаём препятствия выбранного уровня.
+    this.world.obstacles = createObstacleEntities(
+      this.context,
+      level
+    )
+
+    // Создаём и инициализируем систему появления врагов.
+    this.spawner = new WaveSpawnerSystem(level)
+    this.spawner.reset()
+
+    // Регистрируем системы в порядке их выполнения.
+    this.systems.length = 0
+
+    this.systems.push(
+      this.spawner,
+      new EnemyAISystem(),
+      new MovementSystem(this.input)
+    )
 
     this.snapshotTimer = 0
     this.world.status = 'running'
@@ -134,6 +158,10 @@ export class GameEngine implements GameSession {
     this.loop.stop()
     this.input.clear()
     this.renderer.clear()
+
+    this.spawner?.reset()
+    this.spawner = null
+    this.systems.length = 0
 
     this.world = null
     this.context = null
@@ -208,20 +236,24 @@ export class GameEngine implements GameSession {
     world.elapsedTime += deltaTime
 
     for (const system of this.systems) {
-      if (this.context !== context || world.status !== 'running') {
+      if (
+        this.context !== context ||
+        world.status !== 'running'
+      ) {
         break
-      }
-
-      this.renderer.render(world)
-
-      if(world.status !== 'running') {
-        return
       }
 
       system.update(context, deltaTime)
     }
 
-    if (this.context !== context || world.status !== 'running') {
+    if (this.context !== context) {
+      return
+    }
+
+    // Отрисовываем мир один раз после обновления всех систем.
+    this.renderer.render(world)
+
+    if (world.status !== 'running') {
       return
     }
 
@@ -288,26 +320,9 @@ export class GameEngine implements GameSession {
   }
 
   /**
-   * Временная конфигурация для тестирования ядра.
+   * Получает конфигурацию выбранного уровня.
    */
   private resolveLevel(levelId: LevelId): LevelConfig {
-    if (levelId !== 'forest') {
-      throw new Error('Локация пока недоступна')
-    }
-
-    return {
-      id: 'forest',
-      name: 'Проклятый лес',
-
-      width: 3000,
-      height: 3000,
-
-      playerSpawn: {
-        x: 1500,
-        y: 1500
-      },
-
-      duration: 300
-    }
+    return getLevelConfig(levelId)
   }
 }
