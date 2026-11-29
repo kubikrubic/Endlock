@@ -22,6 +22,10 @@ import { getLevelConfig, createObstacleEntities } from '../levels'
 import { WaveSpawnerSystem } from '../systems/WaveSpawnerSystem'
 import { EnemyAISystem } from '../systems/EnemyAISystem'
 
+import { CollisionSystem } from '../systems/CollisionSystem'
+import { ProjectileLifetimeSystem } from '../systems/ProjectileLifetimeSystem'
+import { CleanupSystem } from '../systems/CleanupSystem'
+
 /**
  * Центральный компонент управления игровой сессией.
  */
@@ -111,7 +115,10 @@ export class GameEngine implements GameSession {
     this.systems.push(
       this.spawner,
       new EnemyAISystem(),
-      new MovementSystem(this.input)
+      new MovementSystem(this.input),
+      new ProjectileLifetimeSystem(),
+      new CollisionSystem(),
+      new CleanupSystem()
     )
 
     this.snapshotTimer = 0
