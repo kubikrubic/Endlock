@@ -4,6 +4,7 @@ import MainMenuView from './views/MainMenuView.vue'
 import LevelSelectView from './views/LevelSelectView.vue'
 import ResultsView from './views/ResultsView.vue'
 import AuthView from './views/AuthView.vue'
+import LeaderboardView from './views/LeaderboardView.vue'
 
 const navigation = useNavigationStore()
 </script>
@@ -26,6 +27,10 @@ const navigation = useNavigationStore()
       navigation.currentScreen === 'login' ||
       navigation.currentScreen == 'register'
     "
+  />
+
+  <LeaderboardView
+    v-else-if="navigation.currentScreen === 'leaderboard'"
   />
 
   <main v-else>

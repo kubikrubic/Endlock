@@ -3,6 +3,12 @@ import type {
     AuthResponse
 } from '../types/auth'
 
+import type {
+    RunResult,
+    LeaderboardEntry,
+    SaveRunResponse
+} from '../types/leaderboard'
+
 const API_URL = 'http://127.0.0.1:3000/api'
 
 async function request<T>(
@@ -13,10 +19,18 @@ async function request<T>(
 
     headers.set('Content-Type', 'application/json')
 
-    const response = await fetch(`${API_URL}${path}`, {
-        ...options,
-        headers
-    })
+    let response: Response
+
+    try {
+        response = await fetch(`${API_URL}${path}`, {
+            ...options,
+            headers
+        })
+    } catch {
+        throw new Error(
+            'Не удалось подключиться к серверу'
+        )
+    }
 
     const data = await response.json()
 
@@ -44,5 +58,22 @@ export function register(
     return request<AuthResponse>('/auth/register', {
         method: 'POST',
         body: JSON.stringify(credentials)
+    })
+}
+
+export function getLeaderboard(): Promise<LeaderboardEntry[]> {
+    return request<LeaderboardEntry[]>('/leaderboard')
+}
+
+export function saveRun(
+    result: RunResult,
+    token: string
+): Promise<SaveRunResponse> {
+    return request<SaveRunResponse>('/leaderboard', {
+        method: 'POST',
+        headers: {
+            Authorization: `Bearer ${token}`
+        },
+        body: JSON.stringify(result)
     })
 }
