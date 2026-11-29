@@ -1,5 +1,7 @@
 import type { GameStatus } from './GameStatus'
 
+import type { LevelId } from './LevelId'
+
 /**
  * Снимок состояния игры для пользовательского интерфейса.
  */
@@ -16,4 +18,6 @@ export interface GameSnapshot {
   readonly elapsedTime: number
   readonly score: number
   readonly kills: number
+
+  readonly levelId: LevelId | null
 }
