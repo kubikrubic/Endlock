@@ -1,0 +1,284 @@
+import type { GameSession, GameSnapshotListener } from './GameSession'
+import type { GameWorld } from './GameWorld'
+import type { GameContext } from './GameContext'
+import type { GameSystem } from './GameSystem'
+import type { GameSnapshot } from '../types/GameSnapshot'
+import type { GameEvent } from '../types/GameEvent'
+import type { LevelId } from '../types/LevelId'
+import type { LevelConfig } from '../levels/LevelConfig'
+
+import { GameLoop } from './GameLoop'
+import { GameEventBus } from './GameEventBus'
+import { EntityIdGenerator } from './EntityIdGenerator'
+import { DefaultDamageService } from './DefaultDamageService'
+import { GameWorldFactory } from './GameWorldFactory'
+import { createGameSnapshot } from './createGameSnapshot'
+
+/**
+ * Центральный компонент управления игровой сессией.
+ */
+export class GameEngine implements GameSession {
+  private world: GameWorld | null = null
+  private context: GameContext | null = null
+  private levelId: LevelId | null = null
+
+  private disposed = false
+
+  private readonly events = new GameEventBus()
+  private readonly idGenerator = new EntityIdGenerator()
+
+  private readonly damage = new DefaultDamageService(
+    this.events
+  )
+
+  private readonly worldFactory = new GameWorldFactory(
+    this.idGenerator
+  )
+
+  private readonly loop = new GameLoop(
+    (deltaTime) => this.update(deltaTime)
+  )
+
+  private readonly listeners = new Set<GameSnapshotListener>()
+
+  private readonly systems: GameSystem[] = []
+
+  private snapshotTimer = 0
+  private readonly snapshotInterval = 0.1
+
+  constructor(_canvas: HTMLCanvasElement) {
+    this.events.subscribe((event) => {
+      this.handleEvent(event)
+    })
+  }
+
+  /**
+   * Запускает новую игровую сессию.
+   */
+  start(levelId: LevelId): void {
+    if (this.disposed) {
+      return
+    }
+
+    const level = this.resolveLevel(levelId)
+
+    this.loop.stop()
+    this.idGenerator.reset()
+
+    this.levelId = levelId
+    this.world = this.worldFactory.create(level)
+
+    this.context = {
+      world: this.world,
+      events: this.events,
+      damage: this.damage,
+      createEntityId: () => this.idGenerator.generate()
+    }
+
+    this.snapshotTimer = 0
+    this.world.status = 'running'
+
+    this.loop.start()
+    this.publishSnapshot()
+  }
+
+  /**
+   * Приостанавливает игровую симуляцию.
+   */
+  pause(): void {
+    if (this.world?.status !== 'running') {
+      return
+    }
+
+    this.world.status = 'paused'
+    this.loop.stop()
+    this.publishSnapshot()
+  }
+
+  /**
+   * Продолжает приостановленную игру.
+   */
+  resume(): void {
+    if (this.world?.status !== 'paused') {
+      return
+    }
+
+    this.world.status = 'running'
+    this.loop.start()
+    this.publishSnapshot()
+  }
+
+  /**
+   * Завершает текущую сессию.
+   */
+  stop(): void {
+    this.loop.stop()
+
+    this.world = null
+    this.context = null
+    this.levelId = null
+    this.snapshotTimer = 0
+
+    this.publishSnapshot()
+  }
+
+  /**
+   * Запускает текущий уровень заново.
+   */
+  restart(): void {
+    if (this.levelId !== null) {
+      this.start(this.levelId)
+    }
+  }
+
+  getSnapshot(): GameSnapshot {
+    return createGameSnapshot(
+      this.world,
+      this.levelId
+    )
+  }
+
+  subscribe(listener: GameSnapshotListener): () => void {
+    if (this.disposed) {
+      return () => {}
+    }
+
+    this.listeners.add(listener)
+
+    return () => {
+      this.listeners.delete(listener)
+    }
+  }
+
+  /**
+   * Окончательно освобождает ресурсы движка.
+   */
+  dispose(): void {
+    if (this.disposed) {
+      return
+    }
+
+    this.disposed = true
+
+    this.listeners.clear()
+    this.stop()
+    this.events.clear()
+
+    this.systems.length = 0
+  }
+
+  /**
+   * Обновляет состояние игрового мира.
+   */
+  private update(deltaTime: number): void {
+    if (
+      this.context === null ||
+      this.world === null ||
+      this.world.status !== 'running'
+    ) {
+      return
+    }
+
+    const context = this.context
+    const world = this.world
+
+    world.elapsedTime += deltaTime
+
+    for (const system of this.systems) {
+      if (this.context !== context || world.status !== 'running') {
+        break
+      }
+
+      system.update(context, deltaTime)
+    }
+
+    if (this.context !== context || world.status !== 'running') {
+      return
+    }
+
+    this.snapshotTimer += deltaTime
+
+    if (this.snapshotTimer >= this.snapshotInterval) {
+      this.snapshotTimer %= this.snapshotInterval
+      this.publishSnapshot()
+    }
+  }
+
+  /**
+   * Обрабатывает ключевые события игровой сессии.
+   */
+  private handleEvent(event: GameEvent): void {
+    if (this.world?.status !== 'running') {
+      return
+    }
+
+    switch (event.type) {
+      case 'enemy-killed':
+        this.world.kills++
+        break
+
+      case 'player-died':
+        this.finish('defeat')
+        break
+
+      case 'boss-defeated':
+        this.finish('victory')
+        break
+
+      case 'level-up':
+        this.world.status = 'level-up'
+        this.loop.stop()
+        this.publishSnapshot()
+        break
+    }
+  }
+
+  /**
+   * Завершает симуляцию, сохраняя итоговое состояние.
+   */
+  private finish(status: 'victory' | 'defeat'): void {
+    if (this.world === null) {
+      return
+    }
+
+    this.world.status = status
+
+    this.loop.stop()
+    this.publishSnapshot()
+  }
+
+  /**
+   * Передаёт актуальный снимок подписчикам.
+   */
+  private publishSnapshot(): void {
+    const snapshot = this.getSnapshot()
+
+    for (const listener of [...this.listeners]) {
+      listener(snapshot)
+    }
+  }
+
+  /**
+   * Временная конфигурация для тестирования ядра.
+   */
+  private resolveLevel(levelId: LevelId): LevelConfig {
+    if (levelId !== 'forest') {
+      throw new Error('Локация пока недоступна')
+    }
+
+    return {
+      id: 'forest',
+      name: 'Проклятый лес',
+
+      width: 3000,
+      height: 3000,
+
+      playerSpawn: {
+        x: 1500,
+        y: 1500
+      },
+
+      duration: 300
+    }
+  }
+}
