@@ -1,6 +1,30 @@
 import type { EnemyDefinition } from './EnemyDefinition'
+import type { RangedAttackConfig } from './RangedAttackConfig'
 
 // TODO: баланс — все числовые параметры стартовых противников собраны здесь.
+const RANGED_ATTACK_CONFIGS: Record<'archer' | 'mage', RangedAttackConfig> = {
+  archer: {
+    preferredDistance: 300,
+    distanceTolerance: 40,
+    attackRange: 450,
+    attackInterval: 2.2,
+    projectileSpeed: 320,
+    projectileDamage: 6,
+    projectileRadius: 5,
+    projectileLifetime: 2.5
+  },
+  mage: {
+    preferredDistance: 260,
+    distanceTolerance: 40,
+    attackRange: 420,
+    attackInterval: 2.8,
+    projectileSpeed: 260,
+    projectileDamage: 9,
+    projectileRadius: 8,
+    projectileLifetime: 3
+  }
+}
+
 export const ENEMY_DEFINITIONS: Record<string, EnemyDefinition> = {
   snake: {
     id: 'snake',
@@ -48,7 +72,8 @@ export const ENEMY_DEFINITIONS: Record<string, EnemyDefinition> = {
     experienceReward: 3,
     isBoss: false,
     behavior: 'ranged',
-    spriteKey: 'ranger_1'
+    spriteKey: 'ranger_1',
+    ranged: RANGED_ATTACK_CONFIGS.archer
   },
   minotaur: {
     id: 'minotaur',
@@ -84,7 +109,9 @@ export const ENEMY_DEFINITIONS: Record<string, EnemyDefinition> = {
     experienceReward: 4,
     isBoss: false,
     behavior: 'ranged',
-    spriteKey: 'wizard_1'
+    spriteKey: 'wizard_1',
+    // TODO: AoE-зоны (потребуют новой сущности, согласовать с командой).
+    ranged: RANGED_ATTACK_CONFIGS.mage
   },
   'catacomb-lord': {
     id: 'catacomb-lord',

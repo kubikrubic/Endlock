@@ -21,6 +21,7 @@ import { CanvasRenderer } from '../rendering/CanvasRenderer'
 import { getLevelConfig, createObstacleEntities } from '../levels'
 import { WaveSpawnerSystem } from '../systems/WaveSpawnerSystem'
 import { EnemyAISystem } from '../systems/EnemyAISystem'
+import { EnemyBehaviorSystem } from '../systems/EnemyBehaviorSystem'
 
 import { CollisionSystem } from '../systems/CollisionSystem'
 import { ProjectileLifetimeSystem } from '../systems/ProjectileLifetimeSystem'
@@ -115,6 +116,7 @@ export class GameEngine implements GameSession {
     this.systems.push(
       this.spawner,
       new EnemyAISystem(),
+      new EnemyBehaviorSystem(),
       new MovementSystem(this.input),
       new ProjectileLifetimeSystem(),
       new CollisionSystem(),
