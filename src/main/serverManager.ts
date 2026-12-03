@@ -11,14 +11,21 @@ export function startServer(): Promise<void> {
       return
     }
 
-    const serverPath = join(
-      app.getAppPath(),
-      'server',
-      'dist',
-      'index.js'
-    )
+    const serverPath = app.isPackaged
+      ? join(process.resourcesPath, 'server', 'dist', 'index.js')
+      : join(app.getAppPath(), 'server', 'dist', 'index.js')
 
-    const child = utilityProcess.fork(serverPath)
+    const dataDirectory = app.isPackaged
+      ? join(app.getPath('userData'), 'server-data')
+      : join(app.getAppPath(), 'server', 'data')
+
+    const child = utilityProcess.fork(serverPath, [], {
+        env: {
+            ...process.env,
+            ENDLOCK_DATA_DIR: dataDirectory
+        },
+        serviceName: 'Endlock Server'
+    })
     serverProcess = child
     const timeout = setTimeout(() => {
       reject(new Error('Превышено время ожидания запуска сервера'))
