@@ -26,6 +26,11 @@ import { CollisionSystem } from '../systems/CollisionSystem'
 import { ProjectileLifetimeSystem } from '../systems/ProjectileLifetimeSystem'
 import { CleanupSystem } from '../systems/CleanupSystem'
 
+type PendingTransition =
+  | 'level-up'
+  | 'victory'
+  | 'defeat'
+
 /**
  * Центральный компонент управления игровой сессией.
  */
@@ -35,6 +40,8 @@ export class GameEngine implements GameSession {
   private levelId: LevelId | null = null
 
   private disposed = false
+
+  private pendingTransition: PendingTransition | null = null
 
   private readonly events = new GameEventBus()
   private readonly idGenerator = new EntityIdGenerator()
@@ -82,6 +89,8 @@ export class GameEngine implements GameSession {
     if (this.disposed) {
       return
     }
+
+    this.pendingTransition = null
 
     const level = this.resolveLevel(levelId)
 
@@ -162,6 +171,8 @@ export class GameEngine implements GameSession {
    * Завершает текущую сессию.
    */
   stop(): void {
+    this.pendingTransition = null
+
     this.loop.stop()
     this.input.clear()
     this.renderer.clear()
@@ -251,6 +262,12 @@ export class GameEngine implements GameSession {
       }
 
       system.update(context, deltaTime)
+
+      if (this.context !== context) {
+        return
+      }
+
+      this.applyPendingTransition()
     }
 
     if (this.context !== context) {
@@ -286,18 +303,62 @@ export class GameEngine implements GameSession {
         break
 
       case 'player-died':
-        this.finish('defeat')
+        this.requestTransition('defeat')
         break
 
       case 'boss-defeated':
-        this.finish('victory')
+        this.requestTransition('victory')
         break
 
       case 'level-up':
-        this.world.status = 'level-up'
-        this.loop.stop()
-        this.publishSnapshot()
+        this.requestTransition('level-up')
         break
+    }
+  }
+
+  /**
+   * Запоминает переход состояния с учётом приоритета.
+   */
+  private requestTransition(
+    transition: PendingTransition
+  ): void {
+    const priority: Record<PendingTransition, number> = {
+      'level-up': 1,
+      victory: 2,
+      defeat: 3
+    }
+
+    if (
+      this.pendingTransition === null ||
+      priority[transition] >
+      priority[this.pendingTransition]
+    ) {
+      this.pendingTransition = transition
+    }
+  }
+
+  /**
+   * Применяет запрошенный переход после обработки событий.
+   */
+  private applyPendingTransition(): void {
+    if (
+      this.world === null ||
+      this.pendingTransition === null
+    ) {
+      return
+    }
+
+    const transition = this.pendingTransition
+
+    this.pendingTransition = null
+
+    if (transition === 'level-up') {
+      this.world.status = 'level-up'
+      this.loop.stop()
+      this.input.clear()
+      this.publishSnapshot()
+    } else {
+      this.finish(transition)
     }
   }
 
