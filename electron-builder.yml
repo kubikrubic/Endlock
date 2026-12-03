@@ -1,5 +1,5 @@
-appId: com.electron.app
-productName: endlock
+appId: com.endlock.game
+productName: Endlock
 directories:
   buildResources: build
 files:
@@ -9,6 +9,18 @@ files:
   - '!{.eslintcache,eslint.config.mjs,.prettierignore,.prettierrc.yaml,dev-app-update.yml,CHANGELOG.md,README.md}'
   - '!{.env,.env.*,.npmrc,pnpm-lock.yaml}'
   - '!{tsconfig.json,tsconfig.node.json,tsconfig.web.json}'
+  - '!server/**'
+  - '!server-release/**'
+  - '!scripts/**'
+extraResources:
+  - from: server-release/dist
+    to: server/dist
+  - from: server-release/node_modules
+    to: server/node_modules
+    filter:
+      - '**/*'
+  - from: server-release/package.json
+    to: server/package.json
 asarUnpack:
   - resources/**
 win:
@@ -38,6 +50,3 @@ linux:
 appImage:
   artifactName: ${name}-${version}.${ext}
 npmRebuild: false
-publish:
-  provider: generic
-  url: https://example.com/auto-updates

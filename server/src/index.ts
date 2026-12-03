@@ -22,6 +22,23 @@ app.get('/api/health', (req, res) => {
     })
 })
 
-app.listen(PORT, '127.0.0.1', () => {
+const server = app.listen(PORT, '127.0.0.1')
+
+server.once('listening', () => {
     console.log(`Server started: http://127.0.0.1:${PORT}`)
+
+    process.parentPort?.postMessage({
+      type: 'ready'
+    })
+})
+
+server.once('error', (error) => {
+    console.error('Server startup error:', error)
+
+    process.parentPort?.postMessage({
+        type: 'error',
+        message: error.message
+    })
+
+    process.exit(1)
 })
