@@ -10,6 +10,7 @@ out
 /server/dist/
 /server/data/
 /server/.env
+/server-release/
 
 # Временные файлы конфигурации Electron Vite
 electron.vite.config.ts.*.mjs
