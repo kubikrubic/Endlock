@@ -26,6 +26,8 @@ import { CollisionSystem } from '../systems/CollisionSystem'
 import { ProjectileLifetimeSystem } from '../systems/ProjectileLifetimeSystem'
 import { CleanupSystem } from '../systems/CleanupSystem'
 
+import type { Upgrade } from '../progression/Upgrade'
+
 type PendingTransition =
   | 'level-up'
   | 'victory'
@@ -42,6 +44,8 @@ export class GameEngine implements GameSession {
   private disposed = false
 
   private pendingTransition: PendingTransition | null = null
+
+  private pendingUpgrades: Upgrade[] = []
 
   private readonly events = new GameEventBus()
   private readonly idGenerator = new EntityIdGenerator()
@@ -91,6 +95,8 @@ export class GameEngine implements GameSession {
     }
 
     this.pendingTransition = null
+
+    this.pendingUpgrades = []
 
     const level = this.resolveLevel(levelId)
 
@@ -168,10 +174,38 @@ export class GameEngine implements GameSession {
   }
 
   /**
+   * Применяет выбранное улучшение и продолжает игру.
+   */
+  selectUpgrade(upgradeId: string): void {
+    if (this.world?.status !== 'level-up') {
+      return
+    }
+
+    const upgrade = this.pendingUpgrades.find(
+      (item) => item.id === upgradeId
+    )
+
+    if (upgrade === undefined) {
+      return
+    }
+
+    upgrade.apply(this.world.player)
+
+    this.pendingUpgrades = []
+    this.world.status = 'running'
+
+    this.input.clear()
+    this.loop.start()
+    this.publishSnapshot()
+  }
+
+  /**
    * Завершает текущую сессию.
    */
   stop(): void {
     this.pendingTransition = null
+
+    this.pendingUpgrades = []
 
     this.loop.stop()
     this.input.clear()
@@ -201,7 +235,8 @@ export class GameEngine implements GameSession {
   getSnapshot(): GameSnapshot {
     return createGameSnapshot(
       this.world,
-      this.levelId
+      this.levelId,
+      this.pendingUpgrades
     )
   }
 
@@ -311,6 +346,11 @@ export class GameEngine implements GameSession {
         break
 
       case 'level-up':
+        if (event.upgrades.length === 0) {
+          break
+        }
+
+        this.pendingUpgrades = [...event.upgrades]
         this.requestTransition('level-up')
         break
     }
@@ -369,6 +409,8 @@ export class GameEngine implements GameSession {
     if (this.world === null) {
       return
     }
+
+    this.pendingUpgrades = []
 
     this.world.status = status
 
