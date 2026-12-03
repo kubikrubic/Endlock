@@ -1,13 +1,9 @@
 import { DatabaseSync } from 'node:sqlite'
-import { mkdirSync } from 'node:fs'
 import { resolve } from 'node:path'
-
-const dataDirectory = resolve(process.cwd(), 'data')
-
-mkdirSync(dataDirectory, { recursive: true })
+import { DATA_DIRECTORY } from './config'
 
 export const db = new DatabaseSync(
-  resolve(dataDirectory, 'endlock.db')
+  resolve(DATA_DIRECTORY, 'endlock.db')
 )
 
 db.exec('PRAGMA foreign_keys = ON')
