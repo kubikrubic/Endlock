@@ -415,6 +415,7 @@ export class GameEngine implements GameSession {
     this.world.status = status
 
     this.loop.stop()
+    this.input.clear()
     this.publishSnapshot()
   }
 

@@ -22,7 +22,10 @@ export class CollisionSystem implements GameSystem {
     this.resolveObstacleCollisions(context)
     this.resolveContactDamage(context)
 
-    if (context.world.status !== 'running') {
+    if (
+      !context.world.player.active ||
+      context.world.status !== 'running'
+    ) {
       return
     }
 
@@ -182,7 +185,10 @@ export class CollisionSystem implements GameSystem {
           projectile.damage
         )
 
-        if (context.world.status !== 'running') {
+        if (
+          !context.world.player.active ||
+          context.world.status !== 'running'
+        ) {
           return
         }
 
