@@ -3,8 +3,56 @@ import type { Vector2 } from '../types/Vector2'
 import type { SpriteSheetConfig } from './spriteSheets'
 
 const CULLING_PADDING = 4
+const FRAME_PADDING = 1
+
+const paddedFrames = new WeakMap<HTMLImageElement, Map<string, HTMLCanvasElement>>()
 
 export type SpriteAnimation = 'idle' | 'move'
+
+function getPaddedFrame(
+  image: HTMLImageElement,
+  sourceX: number,
+  sourceY: number,
+  frameWidth: number,
+  frameHeight: number
+): HTMLCanvasElement {
+  let imageFrames = paddedFrames.get(image)
+  if (!imageFrames) {
+    imageFrames = new Map<string, HTMLCanvasElement>()
+    paddedFrames.set(image, imageFrames)
+  }
+
+  const key = `${sourceX}:${sourceY}:${frameWidth}:${frameHeight}`
+  const cachedFrame = imageFrames.get(key)
+  if (cachedFrame) {
+    return cachedFrame
+  }
+
+  const canvas = document.createElement('canvas')
+  canvas.width = frameWidth + 2 * FRAME_PADDING
+  canvas.height = frameHeight + 2 * FRAME_PADDING
+
+  const frameContext = canvas.getContext('2d')
+  if (!frameContext) {
+    throw new Error('Не удалось создать Canvas для кадра спрайта')
+  }
+
+  frameContext.imageSmoothingEnabled = false
+  frameContext.drawImage(
+    image,
+    sourceX,
+    sourceY,
+    frameWidth,
+    frameHeight,
+    FRAME_PADDING,
+    FRAME_PADDING,
+    frameWidth,
+    frameHeight
+  )
+
+  imageFrames.set(key, canvas)
+  return canvas
+}
 
 /** Рисует выбранный кадр листа, привязывая нижнюю середину тела к сущности. */
 export function drawSprite(
@@ -24,8 +72,8 @@ export function drawSprite(
   const sourceX = frame * config.frameWidth
   const sourceY = animationConfig.row * config.frameHeight
   const scale = config.scale
-  const anchorX = screenPosition.x
-  const anchorY = screenPosition.y + entity.radius
+  const anchorX = Math.round(screenPosition.x)
+  const anchorY = Math.round(screenPosition.y + entity.radius)
   const contentAnchorX = (config.contentBox.x + config.contentBox.width / 2) * scale
   const contentAnchorY = (config.contentBox.y + config.contentBox.height) * scale
   const drawX = -contentAnchorX
@@ -54,16 +102,13 @@ export function drawSprite(
   if (mirrored) {
     context.scale(-1, 1)
   }
+  const paddedFrame = getPaddedFrame(image, sourceX, sourceY, config.frameWidth, config.frameHeight)
   context.drawImage(
-    image,
-    sourceX,
-    sourceY,
-    config.frameWidth,
-    config.frameHeight,
-    drawX,
-    drawY,
-    drawWidth,
-    drawHeight
+    paddedFrame,
+    drawX - FRAME_PADDING * scale,
+    drawY - FRAME_PADDING * scale,
+    paddedFrame.width * scale,
+    paddedFrame.height * scale
   )
   context.restore()
 }
