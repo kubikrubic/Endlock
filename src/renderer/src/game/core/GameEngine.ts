@@ -26,6 +26,13 @@ import { CollisionSystem } from '../systems/CollisionSystem'
 import { ProjectileLifetimeSystem } from '../systems/ProjectileLifetimeSystem'
 import { CleanupSystem } from '../systems/CleanupSystem'
 
+import type { Upgrade } from '../progression/Upgrade'
+
+type PendingTransition =
+  | 'level-up'
+  | 'victory'
+  | 'defeat'
+
 /**
  * Центральный компонент управления игровой сессией.
  */
@@ -35,6 +42,10 @@ export class GameEngine implements GameSession {
   private levelId: LevelId | null = null
 
   private disposed = false
+
+  private pendingTransition: PendingTransition | null = null
+
+  private pendingUpgrades: Upgrade[] = []
 
   private readonly events = new GameEventBus()
   private readonly idGenerator = new EntityIdGenerator()
@@ -83,6 +94,10 @@ export class GameEngine implements GameSession {
       return
     }
 
+    this.pendingTransition = null
+
+    this.pendingUpgrades = []
+
     const level = this.resolveLevel(levelId)
 
     this.loop.stop()
@@ -92,11 +107,14 @@ export class GameEngine implements GameSession {
     this.levelId = levelId
     this.world = this.worldFactory.create(level)
 
+    const world = this.world
+
     this.context = {
-      world: this.world,
+      world,
       events: this.events,
       damage: this.damage,
-      createEntityId: () => this.idGenerator.generate()
+      createEntityId: () => this.idGenerator.generate(),
+      getViewport: () => this.renderer.getViewport(world)
     }
 
     // Создаём препятствия выбранного уровня.
@@ -159,9 +177,39 @@ export class GameEngine implements GameSession {
   }
 
   /**
+   * Применяет выбранное улучшение и продолжает игру.
+   */
+  selectUpgrade(upgradeId: string): void {
+    if (this.world?.status !== 'level-up') {
+      return
+    }
+
+    const upgrade = this.pendingUpgrades.find(
+      (item) => item.id === upgradeId
+    )
+
+    if (upgrade === undefined) {
+      return
+    }
+
+    upgrade.apply(this.world.player)
+
+    this.pendingUpgrades = []
+    this.world.status = 'running'
+
+    this.input.clear()
+    this.loop.start()
+    this.publishSnapshot()
+  }
+
+  /**
    * Завершает текущую сессию.
    */
   stop(): void {
+    this.pendingTransition = null
+
+    this.pendingUpgrades = []
+
     this.loop.stop()
     this.input.clear()
     this.renderer.clear()
@@ -190,7 +238,8 @@ export class GameEngine implements GameSession {
   getSnapshot(): GameSnapshot {
     return createGameSnapshot(
       this.world,
-      this.levelId
+      this.levelId,
+      this.pendingUpgrades
     )
   }
 
@@ -251,6 +300,12 @@ export class GameEngine implements GameSession {
       }
 
       system.update(context, deltaTime)
+
+      if (this.context !== context) {
+        return
+      }
+
+      this.applyPendingTransition()
     }
 
     if (this.context !== context) {
@@ -286,18 +341,67 @@ export class GameEngine implements GameSession {
         break
 
       case 'player-died':
-        this.finish('defeat')
+        this.requestTransition('defeat')
         break
 
       case 'boss-defeated':
-        this.finish('victory')
+        this.requestTransition('victory')
         break
 
       case 'level-up':
-        this.world.status = 'level-up'
-        this.loop.stop()
-        this.publishSnapshot()
+        if (event.upgrades.length === 0) {
+          break
+        }
+
+        this.pendingUpgrades = [...event.upgrades]
+        this.requestTransition('level-up')
         break
+    }
+  }
+
+  /**
+   * Запоминает переход состояния с учётом приоритета.
+   */
+  private requestTransition(
+    transition: PendingTransition
+  ): void {
+    const priority: Record<PendingTransition, number> = {
+      'level-up': 1,
+      victory: 2,
+      defeat: 3
+    }
+
+    if (
+      this.pendingTransition === null ||
+      priority[transition] >
+      priority[this.pendingTransition]
+    ) {
+      this.pendingTransition = transition
+    }
+  }
+
+  /**
+   * Применяет запрошенный переход после обработки событий.
+   */
+  private applyPendingTransition(): void {
+    if (
+      this.world === null ||
+      this.pendingTransition === null
+    ) {
+      return
+    }
+
+    const transition = this.pendingTransition
+
+    this.pendingTransition = null
+
+    if (transition === 'level-up') {
+      this.world.status = 'level-up'
+      this.loop.stop()
+      this.input.clear()
+      this.publishSnapshot()
+    } else {
+      this.finish(transition)
     }
   }
 
@@ -309,9 +413,12 @@ export class GameEngine implements GameSession {
       return
     }
 
+    this.pendingUpgrades = []
+
     this.world.status = status
 
     this.loop.stop()
+    this.input.clear()
     this.publishSnapshot()
   }
 

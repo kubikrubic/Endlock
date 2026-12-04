@@ -13,6 +13,9 @@ export interface GameSession {
 
   pause(): void
   resume(): void
+
+  selectUpgrade(upgradeId: string): void
+  
   stop(): void
   restart(): void
 

@@ -2,12 +2,15 @@ import type { GameWorld } from './GameWorld'
 import type { GameSnapshot } from '../types/GameSnapshot'
 import type { LevelId } from '../types/LevelId'
 
+import type { Upgrade } from '../progression/Upgrade'
+
 /**
  * Формирует снимок состояния для пользовательского интерфейса.
  */
 export function createGameSnapshot(
   world: GameWorld | null,
-  levelId: LevelId | null
+  levelId: LevelId | null,
+  pendingUpgrades: readonly Upgrade[] = []
 ): GameSnapshot {
   if (world === null) {
     return {
@@ -23,7 +26,9 @@ export function createGameSnapshot(
 
       elapsedTime: 0,
       score: 0,
-      kills: 0
+      kills: 0,
+
+      upgradeOptions: [],
     }
   }
 
@@ -41,6 +46,14 @@ export function createGameSnapshot(
 
     elapsedTime: world.elapsedTime,
     score: world.score,
-    kills: world.kills
+    kills: world.kills,
+
+    upgradeOptions: world.status === 'level-up'
+      ? pendingUpgrades.map((upgrade) => ({
+          id: upgrade.id,
+          name: upgrade.name,
+          description: upgrade.description
+        }))
+      : [],
   }
 }

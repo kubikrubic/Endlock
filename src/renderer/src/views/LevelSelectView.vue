@@ -17,7 +17,7 @@ const locations: LocationOption[] = [
         id: 'dungeon',
         name: 'Подземелье',
         description: 'Спустись во тьму и брось вызов её обитателям.',
-        available: false
+        available: true
     }
 ]
 

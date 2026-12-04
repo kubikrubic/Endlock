@@ -1,5 +1,7 @@
 import type { Enemy } from '../entities/Enemy'
 
+import type { Upgrade } from '../progression/Upgrade'
+
 /**
  * События, возникающие в игровом мире.
  */
@@ -22,6 +24,7 @@ export type GameEvent =
   | {
       type: 'level-up'
       level: number
+      upgrades: readonly Upgrade[]
     }
   | {
       type: 'boss-defeated'

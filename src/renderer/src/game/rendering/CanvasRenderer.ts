@@ -2,6 +2,8 @@ import type { GameWorld } from '../core/GameWorld'
 import type { Entity } from '../entities/Entity'
 import { Camera } from './Camera'
 
+import type { Viewport } from '../types/Viewport'
+
 /**
  * Отвечает за отображение игрового мира.
  */
@@ -18,6 +20,30 @@ export class CanvasRenderer {
 
     this.context = context
   }
+
+  /**
+ * Определяет видимую область с учётом размеров окна
+ * и положения игрока.
+ */
+getViewport(world: GameWorld): Viewport {
+  const width = Math.max(1, this.canvas.clientWidth)
+  const height = Math.max(1, this.canvas.clientHeight)
+
+  this.camera.update(
+    world.player.position,
+    width,
+    height,
+    world.width,
+    world.height
+  )
+
+  return {
+    x: this.camera.position.x,
+    y: this.camera.position.y,
+    width,
+    height
+  }
+}
 
   render(world: GameWorld): void {
     this.resize()

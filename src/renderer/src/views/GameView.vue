@@ -2,6 +2,9 @@
 import { watch, onMounted, onBeforeUnmount } from 'vue'
 
 import GameCanvas from '../components/GameCanvas.vue'
+
+import UpgradeSelection from '../components/UpgradeSelection.vue'
+
 import { provideGameSession } from '../composables/useGameSession'
 
 import { useNavigationStore } from '../stores/navigation'
@@ -32,6 +35,10 @@ function pauseGame(): void {
 
 function resumeGame(): void {
     session.value?.resume()
+}
+
+function selectUpgrade(upgradeId: string): void {
+    session.value?.selectUpgrade(upgradeId)
 }
 
 function handleKeyDown(event: KeyboardEvent): void {
@@ -180,6 +187,12 @@ onBeforeUnmount(() => {
                     </button>
                 </div>
             </div>
+            <UpgradeSelection
+                v-if="snapshot?.status === 'level-up'"
+                :level="snapshot.level"
+                :options="snapshot.upgradeOptions"
+                @select="selectUpgrade"
+            />
         </template>
 
         <div v-else class="screen">
