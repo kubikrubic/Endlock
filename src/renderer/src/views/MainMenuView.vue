@@ -4,13 +4,17 @@ import { useAuthStore } from '../stores/auth'
 
 const navigation = useNavigationStore()
 const auth = useAuthStore()
+
+function closeWindow(): void {
+  window.api.closeWindow()
+}
 </script>
 
 <template>
   <main class="main-menu">
     <h1>ENDLOCK</h1>
     <p class="subtitle">Survive the darkness</p>
-    <p class="auccount-status">
+    <p class="account-status">
       {{ auth.user ? auth.user.username : 'Гостевой режим' }}
     </p>
 
@@ -32,6 +36,10 @@ const auth = useAuthStore()
 
       <button v-else @click="auth.logout()">
         Выйти из аккаунта
+      </button>
+
+      <button @click="closeWindow">
+        Выйти из игры
       </button>
     </div>
     <p class="version">Prototype · v0.1</p>

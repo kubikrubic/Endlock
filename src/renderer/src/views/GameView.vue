@@ -54,21 +54,19 @@ function returnToMenu(): void {
 async function saveGameResult(
     result: GameSnapshot
 ): Promise<void> {
+    const currentResult = sessionStore.finalSnapshot
 
-    console.log('Данные для сохранения:', {
-        authenticated: auth.isAuthenticated,
-        hasToken: Boolean(auth.token),
-        levelId: result.levelId,
-        status: result.status,
-        score: result.score,
-        heroLevel: result.level,
-        kills: result.kills,
-        duration: result.elapsedTime
-    })
-
-    if (!auth.token || !result.levelId) {
+    if (!auth.token) {
+        sessionStore.setSaveStatus('guest')
         return
     }
+
+    if (!result.levelId) {
+        sessionStore.setSaveStatus('error')
+        return
+    }
+
+    sessionStore.setSaveStatus('saving')
 
     try {
         await saveRun({
@@ -80,8 +78,14 @@ async function saveGameResult(
             victory: result.status === 'victory'
         }, auth.token)
 
-        console.log('Результат успешно сохранён')
+        if (sessionStore.finalSnapshot === currentResult) {
+            sessionStore.setSaveStatus('saved')
+        }
     } catch (err) {
+        if (sessionStore.finalSnapshot === currentResult) {
+            sessionStore.setSaveStatus('error')
+        }
+
         console.error(
             'Не удалось сохранить результат:',
             err
