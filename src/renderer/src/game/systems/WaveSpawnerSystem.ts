@@ -6,17 +6,21 @@ import type { WaveConfig } from '../levels/WaveConfig'
 import { getEnemyDefinition } from '../levels/enemyDefinitions'
 import { createEnemy } from './createEnemy'
 
+import type { Viewport } from '../types/Viewport'
+
 const POST_BOSS_MAX_ALIVE_DIVISOR = 2
 const SPAWN_ATTEMPTS = 24
 const NORMAL_SPAWN_MIN_RADIUS = 700
 const NORMAL_SPAWN_MAX_RADIUS = 850
 const BOSS_SPAWN_RADIUS = 600
 // Размер видимой области игрового экрана в игровых единицах.
-const SCREEN_WIDTH = 1280
-const SCREEN_HEIGHT = 720
 const SPAWN_VISIBILITY_PADDING = 40
 const MIN_SPAWN_INTERVAL = 0.1
 const MAX_BATCHES_PER_UPDATE = 5
+
+const SPAWN_RADIUS_STEP = 200
+const MAX_SPAWN_RADIUS_STEPS = 8
+const FALLBACK_ANGLE_COUNT = 360
 
 /**
  * Создаёт обычных противников и босса по расписанию уровня.
@@ -137,45 +141,62 @@ export class WaveSpawnerSystem implements GameSystem {
     enemyRadius: number,
     desiredRadius: number
   ): Vector2 | null {
-    for (let attempt = 0; attempt < SPAWN_ATTEMPTS; attempt += 1) {
-      const angle = this.randomInRange(0, Math.PI * 2)
-      const position = {
-        x: context.world.player.position.x + Math.cos(angle) * desiredRadius,
-        y: context.world.player.position.y + Math.sin(angle) * desiredRadius
-      }
-      const clamped = this.clampToWorld(context, position, enemyRadius)
-      if (
-        !this.isPositionVisible(context, clamped) &&
-        !this.pointInsideObstacle(context, clamped, enemyRadius)
-      ) {
-        return clamped
-      }
-    }
+    const viewport = context.getViewport()
 
-    for (let index = 0; index < 360; index += 1) {
-      const angle = (index / 360) * Math.PI * 2
-      const fallbackPosition = {
-        x: context.world.player.position.x + Math.cos(angle) * desiredRadius,
-        y: context.world.player.position.y + Math.sin(angle) * desiredRadius
+    for (let step = 0; step < MAX_SPAWN_RADIUS_STEPS; step += 1) {
+      const distance = desiredRadius + step * SPAWN_RADIUS_STEP
+
+      for (let attempt = 0; attempt < SPAWN_ATTEMPTS; attempt += 1) {
+        const angle = this.randomInRange(0, Math.PI * 2)
+
+        const position = this.createSpawnCandidate(
+          context,
+          enemyRadius,
+          distance,
+          angle
+        )
+
+        if (this.isSpawnPositionValid(
+          context, viewport, position, enemyRadius
+        )) {
+          return position
+        }
       }
-      const clamped = this.clampToWorld(context, fallbackPosition, enemyRadius)
-      if (
-        !this.isPositionVisible(context, clamped) &&
-        !this.pointInsideObstacle(context, clamped, enemyRadius)
-      ) {
-        return clamped
+
+      for (let index = 0; index < FALLBACK_ANGLE_COUNT; index += 1) {
+        const angle =
+          (index / FALLBACK_ANGLE_COUNT) * Math.PI * 2
+
+        const position = this.createSpawnCandidate(
+          context,
+          enemyRadius,
+          distance,
+          angle
+        )
+
+        if (this.isSpawnPositionValid(
+          context, viewport, position, enemyRadius
+        )) {
+          return position
+        }
       }
     }
 
     return null
   }
 
-  private isPositionVisible(context: GameContext, position: Vector2): boolean {
-    const horizontalLimit = SCREEN_WIDTH / 2 + SPAWN_VISIBILITY_PADDING
-    const verticalLimit = SCREEN_HEIGHT / 2 + SPAWN_VISIBILITY_PADDING
+  private isPositionVisible(
+    viewport: Viewport,
+    position: Vector2,
+    enemyRadius: number
+  ): boolean {
+    const padding = enemyRadius + SPAWN_VISIBILITY_PADDING
+
     return (
-      Math.abs(position.x - context.world.player.position.x) < horizontalLimit &&
-      Math.abs(position.y - context.world.player.position.y) < verticalLimit
+      position.x + padding >= viewport.x &&
+      position.x - padding <= viewport.x + viewport.width &&
+      position.y + padding >= viewport.y &&
+      position.y - padding <= viewport.y + viewport.height
     )
   }
 
@@ -207,5 +228,33 @@ export class WaveSpawnerSystem implements GameSystem {
     const value = this.random()
     const clamped = Math.max(0, Math.min(1, value))
     return min + clamped * (max - min)
+  }
+
+  private createSpawnCandidate(
+    context: GameContext,
+    enemyRadius: number,
+    distance: number,
+    angle: number
+  ): Vector2 {
+    const playerPosition = context.world.player.position
+
+    const position = {
+      x: playerPosition.x + Math.cos(angle) * distance,
+      y: playerPosition.y + Math.sin(angle) * distance
+    }
+
+    return this.clampToWorld(context, position, enemyRadius)
+  }
+
+  private isSpawnPositionValid(
+    context: GameContext,
+    viewport: Viewport,
+    position: Vector2,
+    enemyRadius: number
+  ): boolean {
+    return (
+      !this.isPositionVisible(viewport, position, enemyRadius) &&
+      !this.pointInsideObstacle(context, position, enemyRadius)
+    )
   }
 }

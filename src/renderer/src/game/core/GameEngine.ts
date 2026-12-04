@@ -107,11 +107,14 @@ export class GameEngine implements GameSession {
     this.levelId = levelId
     this.world = this.worldFactory.create(level)
 
+    const world = this.world
+
     this.context = {
-      world: this.world,
+      world,
       events: this.events,
       damage: this.damage,
-      createEntityId: () => this.idGenerator.generate()
+      createEntityId: () => this.idGenerator.generate(),
+      getViewport: () => this.renderer.getViewport(world)
     }
 
     // Создаём препятствия выбранного уровня.
