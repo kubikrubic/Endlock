@@ -24,11 +24,12 @@ async function request<T>(
     try {
         response = await fetch(`${API_URL}${path}`, {
             ...options,
-            headers
+            headers,
+            signal: AbortSignal.timeout(10000)
         })
     } catch {
         throw new Error(
-            'Не удалось подключиться к серверу'
+            'Сервер недоступен или не отвечает'
         )
     }
 

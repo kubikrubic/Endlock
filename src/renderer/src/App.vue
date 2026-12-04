@@ -6,11 +6,23 @@ import ResultsView from './views/ResultsView.vue'
 import AuthView from './views/AuthView.vue'
 import LeaderboardView from './views/LeaderboardView.vue'
 import GameView from './views/GameView.vue'
+import WindowControls from './components/WindowControls.vue'
 
 const navigation = useNavigationStore()
 </script>
 
 <template>
+  <div
+    class="window-drag-region"
+    :class="{
+      'window-drag-region--game': navigation.currentScreen === 'game'
+    }"
+  ></div>
+
+  <WindowControls
+    v-if="navigation.currentScreen !== 'game'"
+  />
+
   <MainMenuView
     v-if="navigation.currentScreen === 'menu'"
   />

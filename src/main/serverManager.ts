@@ -3,8 +3,11 @@ import type { UtilityProcess } from 'electron'
 import { join } from 'node:path'
 
 let serverProcess: UtilityProcess | null = null
+let isStopping = false
 
-export function startServer(): Promise<void> {
+export function startServer(
+  onUnexpectedExit: (code: number) => void
+): Promise<void> {
   return new Promise((resolve, reject) => {
     if (serverProcess !== null) {
       reject(new Error('Серверный процесс уже существует'))
@@ -27,6 +30,8 @@ export function startServer(): Promise<void> {
         serviceName: 'Endlock Server'
     })
     serverProcess = child
+    let isReady = false
+    isStopping = false
     const timeout = setTimeout(() => {
       reject(new Error('Превышено время ожидания запуска сервера'))
       child.kill()
@@ -34,6 +39,7 @@ export function startServer(): Promise<void> {
 
     child.on('message', (message) => {
       if (message?.type === 'ready') {
+        isReady = true
         clearTimeout(timeout)
         resolve()
       }
@@ -48,12 +54,19 @@ export function startServer(): Promise<void> {
     child.on('exit', (code) => {
       clearTimeout(timeout)
       serverProcess = null
+
       console.log(`Сервер завершился с кодом ${code}`)
-      reject(new Error(`Сервер завершился с кодом ${code}`))
+
+      if (!isReady) {
+        reject(new Error(`Сервер завершился с кодом ${code}`))
+      } else if (!isStopping) {
+        onUnexpectedExit(code)
+      }
     })
   })
 }
 
 export function stopServer(): void {
+  isStopping = true
   serverProcess?.kill()
 }

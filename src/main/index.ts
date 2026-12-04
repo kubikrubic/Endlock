@@ -5,14 +5,22 @@ import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 
 
+const gotTheLock = app.requestSingleInstanceLock()
+
+if (!gotTheLock) {
+  app.quit()
+}
+
 function createWindow(): void {
   // Create the browser window.
   const mainWindow = new BrowserWindow({
     title: 'Endlock',
     width: 1280,
     height: 720,
-    minWidth: 960,
-    minHeight: 540,
+    resizable: false,
+    maximizable: false,
+    fullscreenable: false,
+    frame: false,
     show: false,
     autoHideMenuBar: true,
     ...(process.platform === 'linux' ? { icon } : {}),
@@ -43,45 +51,73 @@ function createWindow(): void {
 // This method will be called when Electron has finished
 // initialization and is ready to create browser windows.
 // Some APIs can only be used after this event occurs.
-app.whenReady().then(async () => {
-  // Set app user model id for windows
-  electronApp.setAppUserModelId('com.endlock.game')
+if (gotTheLock) {
+  app.on('second-instance', () => {
+    const window = BrowserWindow.getAllWindows()[0]
 
-  // Default open or close DevTools by F12 in development
-  // and ignore CommandOrControl + R in production.
-  // see https://github.com/alex8088/electron-toolkit/tree/master/packages/utils
-  app.on('browser-window-created', (_, window) => {
-    optimizer.watchWindowShortcuts(window)
+    if (window) {
+      if (window.isMinimized()) {
+        window.restore()
+      }
+
+      window.show()
+      window.focus()
+    }
   })
 
-  // IPC test
-  ipcMain.on('ping', () => console.log('pong'))
+  app.whenReady().then(async () => {
+    // Set app user model id for windows
+    electronApp.setAppUserModelId('com.endlock.game')
 
-  try {
-    await startServer()
-  } catch (error) {
-    const message = error instanceof Error
-      ? error.message
-      : String(error)
+    // Default open or close DevTools by F12 in development
+    // and ignore CommandOrControl + R in production.
+    // see https://github.com/alex8088/electron-toolkit/tree/master/packages/utils
+    app.on('browser-window-created', (_, window) => {
+      optimizer.watchWindowShortcuts(window)
+    })
 
-    dialog.showErrorBox(
-      'Ошибка запуска Endlock',
-      message
-    )
+    // Window control IPC handlers
+    ipcMain.on('window:minimize', (event) => {
+      const window = BrowserWindow.fromWebContents(event.sender)
+      window?.minimize()
+    })
 
-    app.quit()
-    return
-  }
+    ipcMain.on('window:close', (event) => {
+      const window = BrowserWindow.fromWebContents(event.sender)
+      window?.close()
+    })
 
-  createWindow()
+    try {
+      await startServer((code) => {
+        dialog.showErrorBox(
+          'Ошибка сервера Endlock',
+          `Сервер неожиданно завершил работу (код ${code}). ` +
+          'Для восстановления сетевых функций перезапустите игру.'
+        )
+      })
+    } catch (error) {
+      const message = error instanceof Error
+        ? error.message
+        : String(error)
 
-  app.on('activate', function () {
-    // On macOS it's common to re-create a window in the app when the
-    // dock icon is clicked and there are no other windows open.
-    if (BrowserWindow.getAllWindows().length === 0) createWindow()
+      dialog.showErrorBox(
+        'Ошибка запуска Endlock',
+        message
+      )
+
+      app.quit()
+      return
+    }
+
+    createWindow()
+
+    app.on('activate', function () {
+      // On macOS it's common to re-create a window in the app when the
+      // dock icon is clicked and there are no other windows open.
+      if (BrowserWindow.getAllWindows().length === 0) createWindow()
+    })
   })
-})
-
+}
 // Quit when all windows are closed, except on macOS. There, it's common
 // for applications and their menu bar to stay active until the user quits
 // explicitly with Cmd + Q.

@@ -9,6 +9,21 @@ const session = useSessionStore()
 
 const result = computed(() => session.finalSnapshot)
 
+const saveMessage = computed(() => {
+    switch (session.saveStatus) {
+        case 'saving':
+            return 'Сохранение результата...'
+        case 'saved':
+            return 'Результат сохранён в таблице лидеров'
+        case 'error':
+            return 'Не удалось подтвердить сохранение результата'
+        case 'guest':
+            return 'Результаты гостевых игр не сохраняются'
+        default:
+            return ''
+     }
+})
+
 const isVictory = computed(
     () => result.value?.status === 'victory'
 )
@@ -81,6 +96,14 @@ function playAgain(): void {
           </div>
         </div>
       </div>
+
+      <p
+          class="save-status"
+          :class="session.saveStatus"
+          role="status"
+      >
+          {{ saveMessage }}
+      </p>    
 
       <div class="result-actions">
         <button
@@ -178,6 +201,23 @@ function playAgain(): void {
 .result-actions {
   display: flex;
   gap: 16px;
-  margin-top: 28px;
+  margin-top: 16px;
+}
+
+.save-status {
+    margin: 16px 0 0;
+    min-height: 20px;
+
+    font-size: 14px;
+    text-align: center;
+    color: #a99288;
+}
+
+.save-status.saved {
+    color: #8fbf91;
+}
+
+.save-status.error {
+    color: #e38b8b;
 }
 </style>
