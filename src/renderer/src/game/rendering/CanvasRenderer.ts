@@ -1,6 +1,15 @@
 import type { GameWorld } from '../core/GameWorld'
 import type { Entity } from '../entities/Entity'
+import type { Enemy } from '../entities/Enemy'
+import type { Vector2 } from '../types/Vector2'
 import { Camera } from './Camera'
+import { getEnemyDefinition } from '../levels/enemyDefinitions'
+import { GAME_SPRITE_URLS } from '../../assets/game/manifest'
+import { SpriteLibrary } from './SpriteLibrary'
+import { drawSprite } from './drawSprite'
+import { PLAYER_SPRITE_KEY, SPRITE_SHEETS } from './spriteSheets'
+
+const DEBUG_DRAW_HITBOXES = false
 
 import type { Viewport } from '../types/Viewport'
 
@@ -10,6 +19,9 @@ import type { Viewport } from '../types/Viewport'
 export class CanvasRenderer {
   private readonly context: CanvasRenderingContext2D
   private readonly camera = new Camera()
+  private readonly spriteLibrary: SpriteLibrary
+  private readonly enemySpriteKeys = new Map<string, string | null>()
+  private playerFacing: 'left' | 'right' = 'right'
 
   constructor(private readonly canvas: HTMLCanvasElement) {
     const context = canvas.getContext('2d')
@@ -19,6 +31,7 @@ export class CanvasRenderer {
     }
 
     this.context = context
+    this.spriteLibrary = new SpriteLibrary(GAME_SPRITE_URLS)
   }
 
   /**
@@ -47,6 +60,7 @@ getViewport(world: GameWorld): Viewport {
 
   render(world: GameWorld): void {
     this.resize()
+    this.context.imageSmoothingEnabled = false
 
     const width = this.canvas.width
     const height = this.canvas.height
@@ -77,10 +91,7 @@ getViewport(world: GameWorld): Viewport {
     }
 
     for (const enemy of world.enemies) {
-      this.drawEntity(
-        enemy,
-        enemy.isBoss ? '#9333ea' : '#ef4444'
-      )
+      this.drawEnemy(enemy, world)
     }
 
     for (const projectile of world.projectiles) {
@@ -92,7 +103,7 @@ getViewport(world: GameWorld): Viewport {
       )
     }
 
-    this.drawEntity(world.player, '#60a5fa')
+    this.drawPlayer(world)
   }
 
   private resize(): void {
@@ -157,6 +168,95 @@ getViewport(world: GameWorld): Viewport {
     ctx.strokeRect(0, 0, world.width, world.height)
 
     ctx.restore()
+  }
+
+  private drawEnemy(enemy: Enemy, world: GameWorld): void {
+    if (!enemy.active) {
+      return
+    }
+
+    if (!this.enemySpriteKeys.has(enemy.enemyType)) {
+      this.enemySpriteKeys.set(
+        enemy.enemyType,
+        getEnemyDefinition(enemy.enemyType).spriteKey
+      )
+    }
+
+    const spriteKey = this.enemySpriteKeys.get(enemy.enemyType)
+    const image = spriteKey ? this.spriteLibrary.get(spriteKey) : null
+    const config = spriteKey ? SPRITE_SHEETS[spriteKey] : undefined
+
+    if (image && config) {
+      const velocity = Math.hypot(enemy.velocity.x, enemy.velocity.y)
+      const direction = world.player.position.x - enemy.position.x >= 0 ? 'right' : 'left'
+      const position = this.camera.worldToScreen(enemy.position)
+
+      drawSprite(
+        this.context,
+        image,
+        config,
+        position,
+        enemy,
+        world.elapsedTime,
+        velocity > 1 ? 'move' : 'idle',
+        direction,
+        this.canvas.width,
+        this.canvas.height
+      )
+      if (DEBUG_DRAW_HITBOXES) {
+        this.drawHitbox(position, enemy.radius)
+      }
+      return
+    }
+
+    this.drawEntity(enemy, enemy.isBoss ? '#9333ea' : '#ef4444')
+  }
+
+  private drawPlayer(world: GameWorld): void {
+    const player = world.player
+    if (!player.active) {
+      return
+    }
+
+    if (player.velocity.x > 0) {
+      this.playerFacing = 'right'
+    } else if (player.velocity.x < 0) {
+      this.playerFacing = 'left'
+    }
+
+    const image = this.spriteLibrary.get(PLAYER_SPRITE_KEY)
+    const config = SPRITE_SHEETS[PLAYER_SPRITE_KEY]
+
+    if (image && config) {
+      const velocity = Math.hypot(player.velocity.x, player.velocity.y)
+      const position = this.camera.worldToScreen(player.position)
+      drawSprite(
+        this.context,
+        image,
+        config,
+        position,
+        player,
+        world.elapsedTime,
+        velocity > 1 ? 'move' : 'idle',
+        this.playerFacing,
+        this.canvas.width,
+        this.canvas.height
+      )
+      if (DEBUG_DRAW_HITBOXES) {
+        this.drawHitbox(position, player.radius)
+      }
+      return
+    }
+
+    this.drawEntity(player, '#60a5fa')
+  }
+
+  private drawHitbox(position: Vector2, radius: number): void {
+    this.context.beginPath()
+    this.context.arc(position.x, position.y, radius, 0, Math.PI * 2)
+    this.context.strokeStyle = '#facc15'
+    this.context.lineWidth = 1
+    this.context.stroke()
   }
 
   private drawEntity(entity: Entity, color: string): void {
