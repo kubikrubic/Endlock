@@ -11,6 +11,11 @@ import { GAME_SPRITE_URLS } from '../../assets/game/manifest'
 import { SpriteLibrary } from './SpriteLibrary'
 import { drawSprite } from './drawSprite'
 import { PLAYER_SPRITE_KEY, SPRITE_SHEETS } from './spriteSheets'
+import { getEnemyAttack } from '../systems/enemyAttackState'
+import { drawDebris, drawGroundEffects } from './drawEffects'
+import type { LevelTheme } from '../levels/obstacleVariants'
+import { pickObstacleVariant } from '../levels/obstacleVariants'
+import { OBSTACLE_SPRITES, drawObstacleSprite } from './obstacleSprites'
 
 const DEBUG_DRAW_HITBOXES = false
 
@@ -44,9 +49,16 @@ export class CanvasRenderer {
   private readonly camera = new Camera()
   private readonly spriteLibrary: SpriteLibrary
   private readonly enemySpriteKeys = new Map<string, string | null>()
+<<<<<<< HEAD
   private readonly fallbackImages = new Map<string, HTMLImageElement | null>()
   private floorPattern: CanvasPattern | null = null
   private floorPatternSource: HTMLImageElement | CanvasImageSource | null = null
+=======
+  private readonly obstacleVariantIds = new Map<number, string>()
+  private obstacleDrawOrder: Entity[] | null = null
+  private obstacleDrawSource: Entity[] | null = null
+  private theme: LevelTheme | null = null
+>>>>>>> origin/main
   private playerFacing: 'left' | 'right' = 'right'
 
   constructor(private readonly canvas: HTMLCanvasElement) {
@@ -58,6 +70,13 @@ export class CanvasRenderer {
 
     this.context = context
     this.spriteLibrary = new SpriteLibrary(GAME_SPRITE_URLS)
+  }
+
+  public setTheme(theme: LevelTheme): void {
+    this.theme = theme
+    this.obstacleVariantIds.clear()
+    this.obstacleDrawOrder = null
+    this.obstacleDrawSource = null
   }
 
   /**
@@ -103,13 +122,26 @@ export class CanvasRenderer {
 
     this.drawBackground(world)
 
-    for (const obstacle of world.obstacles) {
-      this.drawEntity(obstacle, '#52634b')
+    if (this.obstacleDrawSource !== world.obstacles) {
+      this.obstacleDrawSource = world.obstacles
+      this.obstacleDrawOrder = [...world.obstacles].sort(
+        (first, second) => first.position.y - second.position.y
+      )
+    }
+
+    for (const obstacle of this.obstacleDrawOrder ?? world.obstacles) {
+      this.drawObstacle(obstacle)
     }
 
     for (const pickup of world.pickups) {
       this.drawPickup(pickup)
     }
+
+    drawGroundEffects(
+      this.context,
+      world,
+      (position) => this.camera.worldToScreen(position)
+    )
 
     for (const enemy of world.enemies) {
       this.drawEnemy(enemy, world)
@@ -118,6 +150,12 @@ export class CanvasRenderer {
     for (const projectile of world.projectiles) {
       this.drawProjectile(projectile)
     }
+
+    drawDebris(
+      this.context,
+      world,
+      (position) => this.camera.worldToScreen(position)
+    )
 
     this.drawPlayer(world)
   }
@@ -234,107 +272,42 @@ export class CanvasRenderer {
     ctx.restore()
   }
 
-  private drawPickup(pickup: Pickup): void {
-    if (!pickup.active) {
+  private drawObstacle(obstacle: Entity): void {
+    if (!obstacle.active) {
       return
     }
 
-    const fallbackColor =
-      pickup.pickupType === 'experience' ? '#38bdf8' : '#22c55e'
-
-    const position = this.camera.worldToScreen(pickup.position)
-    const radius = pickup.radius
-
-    if (
-      position.x + radius < 0 ||
-      position.y + radius < 0 ||
-      position.x - radius > this.canvas.width ||
-      position.y - radius > this.canvas.height
-    ) {
+    if (!this.theme) {
+      this.drawEntity(obstacle, '#52634b')
       return
     }
 
-    if (pickup.pickupType === 'experience') {
-      const sheet = this.resolveImage(
-        ['dungeon_sheet', 'dungeon', 'dungeon_tileset', 'tileset_dungeon', 'loot'],
-        '/assets/game/environment/dungeon.png'
+    let variantId = this.obstacleVariantIds.get(obstacle.id)
+    if (!variantId) {
+      variantId = pickObstacleVariant(this.theme, obstacle.position).id
+      this.obstacleVariantIds.set(obstacle.id, variantId)
+    }
+    const sprite = OBSTACLE_SPRITES[variantId]
+    const image = sprite ? this.spriteLibrary.get(sprite.assetKey) : null
+
+    if (image && sprite) {
+      const position = this.camera.worldToScreen(obstacle.position)
+      drawObstacleSprite(
+        this.context,
+        image,
+        sprite,
+        position,
+        obstacle,
+        this.canvas.width,
+        this.canvas.height
       )
-
-      if (sheet) {
-        const size = Math.max(20, Math.round(radius * 2.5))
-        this.context.drawImage(
-          sheet,
-          LOOT_BLUE_GEM_RECT.sx,
-          LOOT_BLUE_GEM_RECT.sy,
-          LOOT_BLUE_GEM_RECT.sw,
-          LOOT_BLUE_GEM_RECT.sh,
-          Math.round(position.x - size / 2),
-          Math.round(position.y - size / 2),
-          size,
-          size
-        )
-        return
+      if (DEBUG_DRAW_HITBOXES) {
+        this.drawHitbox(position, obstacle.radius)
       }
-    }
-
-    this.drawEntity(pickup, fallbackColor)
-  }
-
-  private drawProjectile(projectile: Projectile): void {
-    if (!projectile.active) {
       return
     }
 
-    const fallbackColor =
-      projectile.ownerType === 'player' ? '#facc15' : '#fb923c'
-
-    const position = this.camera.worldToScreen(projectile.position)
-    const radius = projectile.radius
-
-    if (
-      position.x + radius * 2 < 0 ||
-      position.y + radius * 2 < 0 ||
-      position.x - radius * 2 > this.canvas.width ||
-      position.y - radius * 2 > this.canvas.height
-    ) {
-      return
-    }
-
-    if (projectile.ownerType === 'player') {
-      const sheet = this.resolveImage(
-        ['dungeon_sheet', 'dungeon', 'dungeon_tileset', 'tileset_dungeon', 'weapons'],
-        '/assets/game/environment/dungeon.png'
-      )
-
-      if (sheet) {
-        const vx = projectile.velocity?.x ?? 1
-        const vy = projectile.velocity?.y ?? 0
-        const angle =
-          Math.hypot(vx, vy) > 0.0001 ? Math.atan2(vy, vx) : 0
-
-        const length = Math.max(32, Math.round(radius * 3.5))
-        const thickness = Math.max(14, Math.round(radius * 1.5))
-
-        this.context.save()
-        this.context.translate(position.x, position.y)
-        this.context.rotate(angle)
-        this.context.drawImage(
-          sheet,
-          WEAPON_ARROW_RECT.sx,
-          WEAPON_ARROW_RECT.sy,
-          WEAPON_ARROW_RECT.sw,
-          WEAPON_ARROW_RECT.sh,
-          Math.round(-length / 2),
-          Math.round(-thickness / 2),
-          length,
-          thickness
-        )
-        this.context.restore()
-        return
-      }
-    }
-
-    this.drawEntity(projectile, fallbackColor)
+    this.drawEntity(obstacle, '#52634b')
   }
 
   private drawEnemy(enemy: Enemy, world: GameWorld): void {
@@ -342,6 +315,7 @@ export class CanvasRenderer {
       return
     }
 
+    const definition = getEnemyDefinition(enemy.enemyType)
     if (!this.enemySpriteKeys.has(enemy.enemyType)) {
       this.enemySpriteKeys.set(
         enemy.enemyType,
@@ -355,6 +329,23 @@ export class CanvasRenderer {
 
     if (image && config) {
       const velocity = Math.hypot(enemy.velocity.x, enemy.velocity.y)
+      const attack = getEnemyAttack(enemy, world.elapsedTime)
+      const playerDistance = Math.hypot(
+        world.player.position.x - enemy.position.x,
+        world.player.position.y - enemy.position.y
+      )
+      const isContactAttacker =
+        !enemy.isBoss &&
+        definition.behavior !== 'ranged' &&
+        definition.behavior !== 'boss' &&
+        playerDistance <= world.player.radius + enemy.radius + 4
+      const animation = attack
+        ? 'attack'
+        : isContactAttacker
+          ? 'attack'
+          : velocity > 1
+            ? 'move'
+            : 'idle'
       const direction = world.player.position.x - enemy.position.x >= 0 ? 'right' : 'left'
       const position = this.camera.worldToScreen(enemy.position)
 
@@ -365,10 +356,11 @@ export class CanvasRenderer {
         position,
         enemy,
         world.elapsedTime,
-        velocity > 1 ? 'move' : 'idle',
+        animation,
         direction,
         this.canvas.width,
-        this.canvas.height
+        this.canvas.height,
+        attack?.progress
       )
       if (DEBUG_DRAW_HITBOXES) {
         this.drawHitbox(position, enemy.radius)

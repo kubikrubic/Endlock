@@ -76,11 +76,10 @@ export const FOREST_LEVEL: LevelConfig = {
   boss: { enemyType: 'minotaur' },
   obstacles: generateObstacles(
     {
-      worldWidth: 2800,
-      worldHeight: 2800,
-      count: 48,
-      minRadius: 28,
-      maxRadius: 40,
+      worldWidth: 3000,
+      worldHeight: 3000,
+      count: 28,
+      theme: 'forest',
       playerSpawn,
       safeRadius: 250,
       borderPadding: 30

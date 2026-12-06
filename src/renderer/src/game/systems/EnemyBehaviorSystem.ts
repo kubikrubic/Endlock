@@ -4,8 +4,11 @@ import type { Enemy } from '../entities/Enemy'
 import type { Projectile } from '../entities/Projectile'
 import { getEnemyDefinition } from '../levels/enemyDefinitions'
 import type { RangedAttackConfig } from '../levels/RangedAttackConfig'
+import { markEnemyAttack } from './enemyAttackState'
 
 const RETREAT_EDGE_PADDING = 20
+// Длительность анимации дальнего удара в секундах.
+const RANGED_ATTACK_ANIMATION_DURATION = 0.6
 
 /** Дополняет преследование дальней атакой лучников и магов. */
 export class EnemyBehaviorSystem implements GameSystem {
@@ -138,6 +141,7 @@ export class EnemyBehaviorSystem implements GameSystem {
       piercing: 1
     }
     context.world.projectiles.push(projectile)
+    markEnemyAttack(enemy, context.world.elapsedTime, RANGED_ATTACK_ANIMATION_DURATION)
   }
 
   private randomInRange(min: number, max: number): number {
