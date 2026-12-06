@@ -8,6 +8,11 @@ import { GAME_SPRITE_URLS } from '../../assets/game/manifest'
 import { SpriteLibrary } from './SpriteLibrary'
 import { drawSprite } from './drawSprite'
 import { PLAYER_SPRITE_KEY, SPRITE_SHEETS } from './spriteSheets'
+import { getEnemyAttack } from '../systems/enemyAttackState'
+import { drawDebris, drawGroundEffects } from './drawEffects'
+import type { LevelTheme } from '../levels/obstacleVariants'
+import { pickObstacleVariant } from '../levels/obstacleVariants'
+import { OBSTACLE_SPRITES, drawObstacleSprite } from './obstacleSprites'
 
 const DEBUG_DRAW_HITBOXES = false
 
@@ -21,6 +26,10 @@ export class CanvasRenderer {
   private readonly camera = new Camera()
   private readonly spriteLibrary: SpriteLibrary
   private readonly enemySpriteKeys = new Map<string, string | null>()
+  private readonly obstacleVariantIds = new Map<number, string>()
+  private obstacleDrawOrder: Entity[] | null = null
+  private obstacleDrawSource: Entity[] | null = null
+  private theme: LevelTheme | null = null
   private playerFacing: 'left' | 'right' = 'right'
 
   constructor(private readonly canvas: HTMLCanvasElement) {
@@ -32,6 +41,13 @@ export class CanvasRenderer {
 
     this.context = context
     this.spriteLibrary = new SpriteLibrary(GAME_SPRITE_URLS)
+  }
+
+  public setTheme(theme: LevelTheme): void {
+    this.theme = theme
+    this.obstacleVariantIds.clear()
+    this.obstacleDrawOrder = null
+    this.obstacleDrawSource = null
   }
 
   /**
@@ -77,8 +93,15 @@ getViewport(world: GameWorld): Viewport {
 
     this.drawBackground(world)
 
-    for (const obstacle of world.obstacles) {
-      this.drawEntity(obstacle, '#52634b')
+    if (this.obstacleDrawSource !== world.obstacles) {
+      this.obstacleDrawSource = world.obstacles
+      this.obstacleDrawOrder = [...world.obstacles].sort(
+        (first, second) => first.position.y - second.position.y
+      )
+    }
+
+    for (const obstacle of this.obstacleDrawOrder ?? world.obstacles) {
+      this.drawObstacle(obstacle)
     }
 
     for (const pickup of world.pickups) {
@@ -89,6 +112,12 @@ getViewport(world: GameWorld): Viewport {
           : '#22c55e'
       )
     }
+
+    drawGroundEffects(
+      this.context,
+      world,
+      (position) => this.camera.worldToScreen(position)
+    )
 
     for (const enemy of world.enemies) {
       this.drawEnemy(enemy, world)
@@ -102,6 +131,12 @@ getViewport(world: GameWorld): Viewport {
           : '#fb923c'
       )
     }
+
+    drawDebris(
+      this.context,
+      world,
+      (position) => this.camera.worldToScreen(position)
+    )
 
     this.drawPlayer(world)
   }
@@ -170,11 +205,50 @@ getViewport(world: GameWorld): Viewport {
     ctx.restore()
   }
 
+  private drawObstacle(obstacle: Entity): void {
+    if (!obstacle.active) {
+      return
+    }
+
+    if (!this.theme) {
+      this.drawEntity(obstacle, '#52634b')
+      return
+    }
+
+    let variantId = this.obstacleVariantIds.get(obstacle.id)
+    if (!variantId) {
+      variantId = pickObstacleVariant(this.theme, obstacle.position).id
+      this.obstacleVariantIds.set(obstacle.id, variantId)
+    }
+    const sprite = OBSTACLE_SPRITES[variantId]
+    const image = sprite ? this.spriteLibrary.get(sprite.assetKey) : null
+
+    if (image && sprite) {
+      const position = this.camera.worldToScreen(obstacle.position)
+      drawObstacleSprite(
+        this.context,
+        image,
+        sprite,
+        position,
+        obstacle,
+        this.canvas.width,
+        this.canvas.height
+      )
+      if (DEBUG_DRAW_HITBOXES) {
+        this.drawHitbox(position, obstacle.radius)
+      }
+      return
+    }
+
+    this.drawEntity(obstacle, '#52634b')
+  }
+
   private drawEnemy(enemy: Enemy, world: GameWorld): void {
     if (!enemy.active) {
       return
     }
 
+    const definition = getEnemyDefinition(enemy.enemyType)
     if (!this.enemySpriteKeys.has(enemy.enemyType)) {
       this.enemySpriteKeys.set(
         enemy.enemyType,
@@ -188,6 +262,23 @@ getViewport(world: GameWorld): Viewport {
 
     if (image && config) {
       const velocity = Math.hypot(enemy.velocity.x, enemy.velocity.y)
+      const attack = getEnemyAttack(enemy, world.elapsedTime)
+      const playerDistance = Math.hypot(
+        world.player.position.x - enemy.position.x,
+        world.player.position.y - enemy.position.y
+      )
+      const isContactAttacker =
+        !enemy.isBoss &&
+        definition.behavior !== 'ranged' &&
+        definition.behavior !== 'boss' &&
+        playerDistance <= world.player.radius + enemy.radius + 4
+      const animation = attack
+        ? 'attack'
+        : isContactAttacker
+          ? 'attack'
+          : velocity > 1
+            ? 'move'
+            : 'idle'
       const direction = world.player.position.x - enemy.position.x >= 0 ? 'right' : 'left'
       const position = this.camera.worldToScreen(enemy.position)
 
@@ -198,10 +289,11 @@ getViewport(world: GameWorld): Viewport {
         position,
         enemy,
         world.elapsedTime,
-        velocity > 1 ? 'move' : 'idle',
+        animation,
         direction,
         this.canvas.width,
-        this.canvas.height
+        this.canvas.height,
+        attack?.progress
       )
       if (DEBUG_DRAW_HITBOXES) {
         this.drawHitbox(position, enemy.radius)

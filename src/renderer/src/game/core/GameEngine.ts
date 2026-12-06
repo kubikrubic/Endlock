@@ -22,6 +22,7 @@ import { getLevelConfig, createObstacleEntities } from '../levels'
 import { WaveSpawnerSystem } from '../systems/WaveSpawnerSystem'
 import { EnemyAISystem } from '../systems/EnemyAISystem'
 import { EnemyBehaviorSystem } from '../systems/EnemyBehaviorSystem'
+import { BossBehaviorSystem } from '../systems/BossBehaviorSystem'
 import { EnemySeparationSystem } from '../systems/EnemySeparationSystem'
 
 import { CollisionSystem } from '../systems/CollisionSystem'
@@ -101,6 +102,7 @@ export class GameEngine implements GameSession {
     this.pendingUpgrades = []
 
     const level = this.resolveLevel(levelId)
+    this.renderer.setTheme(level.theme)
 
     this.loop.stop()
     this.input.clear()
@@ -136,6 +138,7 @@ export class GameEngine implements GameSession {
       this.spawner,
       new EnemyAISystem(),
       new EnemyBehaviorSystem(),
+      new BossBehaviorSystem(),
       new MovementSystem(this.input),
       new EnemySeparationSystem(),
       new ProjectileLifetimeSystem(),

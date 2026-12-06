@@ -1,13 +1,14 @@
 import type { Vector2 } from '../types/Vector2'
 import type { ObstacleConfig } from './ObstacleConfig'
+import { pickObstacleVariant } from './obstacleVariants'
+import type { LevelTheme } from './obstacleVariants'
 
 /** Параметры генерации размещения препятствий на карте. */
 export interface GenerateObstaclesParams {
   worldWidth: number
   worldHeight: number
   count: number
-  minRadius: number
-  maxRadius: number
+  theme: LevelTheme
   playerSpawn: Vector2
   safeRadius: number
   borderPadding: number
@@ -34,16 +35,19 @@ export function generateObstacles(params: GenerateObstaclesParams, seed: number)
     let accepted: ObstacleConfig | null = null
 
     for (let attempt = 0; attempt < attemptsPerObstacle; attempt += 1) {
-      const radius = params.minRadius + random() * (params.maxRadius - params.minRadius)
       const position = {
-        x:
-          params.borderPadding +
-          radius +
-          random() * (params.worldWidth - 2 * (params.borderPadding + radius)),
-        y:
-          params.borderPadding +
-          radius +
-          random() * (params.worldHeight - 2 * (params.borderPadding + radius))
+        x: random() * params.worldWidth,
+        y: random() * params.worldHeight
+      }
+      const variant = pickObstacleVariant(params.theme, position)
+      const radius = variant.collisionRadius
+      if (
+        position.x < params.borderPadding + radius ||
+        position.x > params.worldWidth - params.borderPadding - radius ||
+        position.y < params.borderPadding + radius ||
+        position.y > params.worldHeight - params.borderPadding - radius
+      ) {
+        continue
       }
       const distanceFromSpawn = Math.hypot(
         position.x - params.playerSpawn.x,

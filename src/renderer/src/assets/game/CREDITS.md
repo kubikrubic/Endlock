@@ -6,3 +6,9 @@ CC BY 3.0: https://creativecommons.org/licenses/by/3.0/
 
 Источник: calciumtrice.tumblr.com. Точный источник файлов и применимость лицензии
 не подтверждены; их необходимо уточнить у автора проекта.
+
+Файл `bosses/catacomb-lord.png` получен из `king.png`. Его точный источник и
+лицензию необходимо уточнить у автора проекта.
+
+Файлы `environment/trees.png` и `environment/dungeon-columns.png`:
+источник и лицензия требуют уточнения у автора проекта.
