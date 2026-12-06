@@ -9,6 +9,9 @@ import { SpriteLibrary } from './SpriteLibrary'
 import { drawSprite } from './drawSprite'
 import { PLAYER_SPRITE_KEY, SPRITE_SHEETS } from './spriteSheets'
 import { getEnemyAttack } from '../systems/enemyAttackState'
+import type { LevelTheme } from '../levels/obstacleVariants'
+import { pickObstacleVariant } from '../levels/obstacleVariants'
+import { OBSTACLE_SPRITES, drawObstacleSprite } from './obstacleSprites'
 
 const DEBUG_DRAW_HITBOXES = false
 
@@ -22,6 +25,10 @@ export class CanvasRenderer {
   private readonly camera = new Camera()
   private readonly spriteLibrary: SpriteLibrary
   private readonly enemySpriteKeys = new Map<string, string | null>()
+  private readonly obstacleVariantIds = new Map<number, string>()
+  private obstacleDrawOrder: Entity[] | null = null
+  private obstacleDrawSource: Entity[] | null = null
+  private theme: LevelTheme | null = null
   private playerFacing: 'left' | 'right' = 'right'
 
   constructor(private readonly canvas: HTMLCanvasElement) {
@@ -33,6 +40,13 @@ export class CanvasRenderer {
 
     this.context = context
     this.spriteLibrary = new SpriteLibrary(GAME_SPRITE_URLS)
+  }
+
+  public setTheme(theme: LevelTheme): void {
+    this.theme = theme
+    this.obstacleVariantIds.clear()
+    this.obstacleDrawOrder = null
+    this.obstacleDrawSource = null
   }
 
   /**
@@ -78,8 +92,15 @@ getViewport(world: GameWorld): Viewport {
 
     this.drawBackground(world)
 
-    for (const obstacle of world.obstacles) {
-      this.drawEntity(obstacle, '#52634b')
+    if (this.obstacleDrawSource !== world.obstacles) {
+      this.obstacleDrawSource = world.obstacles
+      this.obstacleDrawOrder = [...world.obstacles].sort(
+        (first, second) => first.position.y - second.position.y
+      )
+    }
+
+    for (const obstacle of this.obstacleDrawOrder ?? world.obstacles) {
+      this.drawObstacle(obstacle)
     }
 
     for (const pickup of world.pickups) {
@@ -169,6 +190,44 @@ getViewport(world: GameWorld): Viewport {
     ctx.strokeRect(0, 0, world.width, world.height)
 
     ctx.restore()
+  }
+
+  private drawObstacle(obstacle: Entity): void {
+    if (!obstacle.active) {
+      return
+    }
+
+    if (!this.theme) {
+      this.drawEntity(obstacle, '#52634b')
+      return
+    }
+
+    let variantId = this.obstacleVariantIds.get(obstacle.id)
+    if (!variantId) {
+      variantId = pickObstacleVariant(this.theme, obstacle.position).id
+      this.obstacleVariantIds.set(obstacle.id, variantId)
+    }
+    const sprite = OBSTACLE_SPRITES[variantId]
+    const image = sprite ? this.spriteLibrary.get(sprite.assetKey) : null
+
+    if (image && sprite) {
+      const position = this.camera.worldToScreen(obstacle.position)
+      drawObstacleSprite(
+        this.context,
+        image,
+        sprite,
+        position,
+        obstacle,
+        this.canvas.width,
+        this.canvas.height
+      )
+      if (DEBUG_DRAW_HITBOXES) {
+        this.drawHitbox(position, obstacle.radius)
+      }
+      return
+    }
+
+    this.drawEntity(obstacle, '#52634b')
   }
 
   private drawEnemy(enemy: Enemy, world: GameWorld): void {

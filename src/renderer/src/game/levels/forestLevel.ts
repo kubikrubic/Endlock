@@ -79,8 +79,7 @@ export const FOREST_LEVEL: LevelConfig = {
       worldWidth: 3000,
       worldHeight: 3000,
       count: 28,
-      minRadius: 24,
-      maxRadius: 36,
+      theme: 'forest',
       playerSpawn,
       safeRadius: 250,
       borderPadding: 30

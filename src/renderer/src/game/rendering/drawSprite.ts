@@ -9,7 +9,7 @@ const paddedFrames = new WeakMap<HTMLImageElement, Map<string, HTMLCanvasElement
 
 export type SpriteAnimation = 'idle' | 'move' | 'attack'
 
-function getPaddedFrame(
+export function getPaddedFrame(
   image: HTMLImageElement,
   sourceX: number,
   sourceY: number,

@@ -101,6 +101,7 @@ export class GameEngine implements GameSession {
     this.pendingUpgrades = []
 
     const level = this.resolveLevel(levelId)
+    this.renderer.setTheme(level.theme)
 
     this.loop.stop()
     this.input.clear()
