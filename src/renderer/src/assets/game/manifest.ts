@@ -1,0 +1,10 @@
+export const GAME_SPRITE_URLS: Record<string, string> = {
+  warrior_1: new URL('./characters/warrior_1.png', import.meta.url).href,
+  snake: new URL('./enemies/snake.png', import.meta.url).href,
+  slime_1: new URL('./enemies/slime_1.png', import.meta.url).href,
+  orc_1: new URL('./enemies/orc_1.png', import.meta.url).href,
+  ranger_1: new URL('./enemies/ranger_1.png', import.meta.url).href,
+  skeleton: new URL('./enemies/skeleton.png', import.meta.url).href,
+  wizard_1: new URL('./enemies/wizard_1.png', import.meta.url).href,
+  minotaur: new URL('./bosses/minotaur.png', import.meta.url).href
+}

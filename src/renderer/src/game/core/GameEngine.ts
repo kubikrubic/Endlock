@@ -21,6 +21,8 @@ import { CanvasRenderer } from '../rendering/CanvasRenderer'
 import { getLevelConfig, createObstacleEntities } from '../levels'
 import { WaveSpawnerSystem } from '../systems/WaveSpawnerSystem'
 import { EnemyAISystem } from '../systems/EnemyAISystem'
+import { EnemyBehaviorSystem } from '../systems/EnemyBehaviorSystem'
+import { EnemySeparationSystem } from '../systems/EnemySeparationSystem'
 
 import { CollisionSystem } from '../systems/CollisionSystem'
 import { ProjectileLifetimeSystem } from '../systems/ProjectileLifetimeSystem'

@@ -1,16 +1,40 @@
 import type { GameWorld } from '../core/GameWorld'
 import type { Entity } from '../entities/Entity'
 import type { Enemy } from '../entities/Enemy'
-import type { Player } from '../entities/Player'
-import { Camera } from './Camera'
+import type { Pickup } from '../entities/Pickup'
+import type { Projectile } from '../entities/Projectile'
+import type { Vector2 } from '../types/Vector2'
 import type { Viewport } from '../types/Viewport'
+import { Camera } from './Camera'
+import { getEnemyDefinition } from '../levels/enemyDefinitions'
+import { GAME_SPRITE_URLS } from '../../assets/game/manifest'
+import { SpriteLibrary } from './SpriteLibrary'
+import { drawSprite } from './drawSprite'
+import { PLAYER_SPRITE_KEY, SPRITE_SHEETS } from './spriteSheets'
 
-type RenderableItem =
-  | { kind: 'obstacle'; y: number; entity: Entity }
-  | { kind: 'pickup'; y: number; entity: Entity; color: string }
-  | { kind: 'enemy'; y: number; enemy: Enemy; fallbackColor: string }
-  | { kind: 'projectile'; y: number; entity: Entity; color: string }
-  | { kind: 'player'; y: number; player: Player }
+const DEBUG_DRAW_HITBOXES = false
+
+interface TileRect {
+  sx: number
+  sy: number
+  sw: number
+  sh: number
+}
+
+// Подправьте координаты (x, y) под ваш тайлсет dungeon.png при необходимости
+const LOOT_BLUE_GEM_RECT: TileRect = {
+  sx: 16 * 10,
+  sy: 16 * 22,
+  sw: 16,
+  sh: 16
+}
+
+const WEAPON_ARROW_RECT: TileRect = {
+  sx: 16 * 22,
+  sy: 16 * 24,
+  sw: 16,
+  sh: 16
+}
 
 /**
  * Отвечает за отображение игрового мира.
@@ -18,10 +42,12 @@ type RenderableItem =
 export class CanvasRenderer {
   private readonly context: CanvasRenderingContext2D
   private readonly camera = new Camera()
-  private readonly imageCache = new Map<string, HTMLImageElement>()
-
-  /** Масштаб камеры: > 1 приближает мир, < 1 отдаляет. */
-  private zoom = 1.25
+  private readonly spriteLibrary: SpriteLibrary
+  private readonly enemySpriteKeys = new Map<string, string | null>()
+  private readonly fallbackImages = new Map<string, HTMLImageElement | null>()
+  private floorPattern: CanvasPattern | null = null
+  private floorPatternSource: HTMLImageElement | CanvasImageSource | null = null
+  private playerFacing: 'left' | 'right' = 'right'
 
   constructor(private readonly canvas: HTMLCanvasElement) {
     const context = canvas.getContext('2d')
@@ -31,28 +57,21 @@ export class CanvasRenderer {
     }
 
     this.context = context
-  }
-
-  setZoom(zoom: number): void {
-    this.zoom = Math.max(0.5, Math.min(3, zoom))
-  }
-
-  getZoom(): number {
-    return this.zoom
+    this.spriteLibrary = new SpriteLibrary(GAME_SPRITE_URLS)
   }
 
   /**
-   * Определяет видимую область с учётом размеров окна,
-   * масштаба камеры и положения игрока.
+   * Определяет видимую область с учётом размеров окна
+   * и положения игрока.
    */
   getViewport(world: GameWorld): Viewport {
-    const viewWidth = Math.max(1, this.canvas.clientWidth) / this.zoom
-    const viewHeight = Math.max(1, this.canvas.clientHeight) / this.zoom
+    const width = Math.max(1, this.canvas.clientWidth)
+    const height = Math.max(1, this.canvas.clientHeight)
 
     this.camera.update(
       world.player.position,
-      viewWidth,
-      viewHeight,
+      width,
+      height,
       world.width,
       world.height
     )
@@ -60,106 +79,47 @@ export class CanvasRenderer {
     return {
       x: this.camera.position.x,
       y: this.camera.position.y,
-      width: viewWidth,
-      height: viewHeight
-    }
-  }
-
-  private worldToZoomedScreen(worldPos: { x: number; y: number }): { x: number; y: number } {
-    const screen = this.camera.worldToScreen(worldPos)
-    return {
-      x: Math.round(screen.x * this.zoom),
-      y: Math.round(screen.y * this.zoom)
+      width,
+      height
     }
   }
 
   render(world: GameWorld): void {
     this.resize()
+    this.context.imageSmoothingEnabled = false
 
     const width = this.canvas.width
     const height = this.canvas.height
-    const viewWidth = width / this.zoom
-    const viewHeight = height / this.zoom
 
     this.camera.update(
       world.player.position,
-      viewWidth,
-      viewHeight,
+      width,
+      height,
       world.width,
       world.height
     )
 
-    this.context.imageSmoothingEnabled = false
     this.context.clearRect(0, 0, width, height)
 
     this.drawBackground(world)
 
-    const items: RenderableItem[] = []
-
     for (const obstacle of world.obstacles) {
-      if (obstacle.active) {
-        items.push({ kind: 'obstacle', y: obstacle.position.y, entity: obstacle })
-      }
+      this.drawEntity(obstacle, '#52634b')
     }
 
     for (const pickup of world.pickups) {
-      if (pickup.active) {
-        items.push({
-          kind: 'pickup',
-          y: pickup.position.y,
-          entity: pickup,
-          color: pickup.pickupType === 'experience' ? '#a78bfa' : '#22c55e'
-        })
-      }
+      this.drawPickup(pickup)
     }
 
     for (const enemy of world.enemies) {
-      if (enemy.active) {
-        items.push({
-          kind: 'enemy',
-          y: enemy.position.y,
-          enemy,
-          fallbackColor: enemy.isBoss ? '#9333ea' : '#ef4444'
-        })
-      }
+      this.drawEnemy(enemy, world)
     }
 
     for (const projectile of world.projectiles) {
-      if (projectile.active) {
-        items.push({
-          kind: 'projectile',
-          y: projectile.position.y,
-          entity: projectile,
-          color: projectile.ownerType === 'player' ? '#facc15' : '#fb923c'
-        })
-      }
+      this.drawProjectile(projectile)
     }
 
-    if (world.player.active) {
-      items.push({ kind: 'player', y: world.player.position.y, player: world.player })
-    }
-
-    items.sort((a, b) => a.y - b.y)
-
-    for (const item of items) {
-      switch (item.kind) {
-        case 'obstacle':
-          this.drawObstacle(item.entity, '#52634b')
-          break
-        case 'pickup':
-          this.drawCircleEntity(item.entity, item.color)
-          break
-        case 'enemy':
-          this.drawEnemy(item.enemy, item.fallbackColor)
-          break
-        case 'projectile':
-          this.drawCircleEntity(item.entity, item.color)
-          break
-        case 'player':
-          this.drawPlayer(item.player, '#60a5fa')
-          break
-      }
-    }
+    this.drawPlayer(world)
   }
 
   private resize(): void {
@@ -175,302 +135,325 @@ export class CanvasRenderer {
     }
   }
 
+  private resolveImage(
+    manifestKeys: readonly string[],
+    fallbackUrl?: string
+  ): HTMLImageElement | CanvasImageSource | null {
+    for (const key of manifestKeys) {
+      const fromLibrary = this.spriteLibrary.get(key)
+      if (fromLibrary) {
+        return fromLibrary
+      }
+    }
+
+    if (!fallbackUrl) {
+      return null
+    }
+
+    if (this.fallbackImages.has(fallbackUrl)) {
+      return this.fallbackImages.get(fallbackUrl) ?? null
+    }
+
+    const image = new Image()
+    this.fallbackImages.set(fallbackUrl, null)
+    image.onload = () => {
+      this.fallbackImages.set(fallbackUrl, image)
+      if (this.floorPatternSource === image) {
+        this.floorPattern = null
+      }
+    }
+    image.onerror = () => {
+      this.fallbackImages.set(fallbackUrl, null)
+    }
+    image.src = fallbackUrl
+
+    return null
+  }
+
   private drawBackground(world: GameWorld): void {
     const ctx = this.context
     const width = this.canvas.width
     const height = this.canvas.height
 
-    const camX = Math.round(this.camera.position.x * this.zoom)
-    const camY = Math.round(this.camera.position.y * this.zoom)
-    const worldW = Math.round(world.width * this.zoom)
-    const worldH = Math.round(world.height * this.zoom)
+    const cameraX = this.camera.position.x
+    const cameraY = this.camera.position.y
 
     ctx.fillStyle = '#141414'
     ctx.fillRect(0, 0, width, height)
 
     ctx.save()
-    ctx.translate(-camX, -camY)
+    ctx.translate(-cameraX, -cameraY)
 
-    ctx.fillStyle = '#203629'
-    ctx.fillRect(0, 0, worldW, worldH)
+    const floorImage = this.resolveImage(
+      ['grass_floor', 'floor', 'floor_grass'],
+      '/assets/game/environment/floor.png'
+    )
 
-    const floorSprite = this.getSprite('/assets/sprites/environment/floor.png')
-    const baseTileSize = 64
+    if (floorImage) {
+      const tileSize = 64 // <-- меняй это число: меньше (например 32) = мельче, больше (например 128) = крупнее
 
-    if (floorSprite) {
-      const startCol = Math.max(0, Math.floor((camX / this.zoom) / baseTileSize))
-      const startRow = Math.max(0, Math.floor((camY / this.zoom) / baseTileSize))
-      const endCol = Math.min(
-        Math.ceil(world.width / baseTileSize) - 1,
-        Math.ceil(((camX + width) / this.zoom) / baseTileSize)
-      )
-      const endRow = Math.min(
-        Math.ceil(world.height / baseTileSize) - 1,
-        Math.ceil(((camY + height) / this.zoom) / baseTileSize)
-      )
+      const startX = Math.floor(cameraX / tileSize) * tileSize
+      const startY = Math.floor(cameraY / tileSize) * tileSize
+      const endX = Math.min(world.width, cameraX + width + tileSize)
+      const endY = Math.min(world.height, cameraY + height + tileSize)
 
-      for (let row = startRow; row <= endRow; row++) {
-        const y0 = Math.round(row * baseTileSize * this.zoom)
-        const y1 = Math.round((row + 1) * baseTileSize * this.zoom)
-        const tileH = Math.max(1, y1 - y0)
-
-        for (let col = startCol; col <= endCol; col++) {
-          const x0 = Math.round(col * baseTileSize * this.zoom)
-          const x1 = Math.round((col + 1) * baseTileSize * this.zoom)
-          const tileW = Math.max(1, x1 - x0)
-
-          ctx.drawImage(floorSprite, x0, y0, tileW, tileH)
+      for (let x = startX; x < endX; x += tileSize) {
+        for (let y = startY; y < endY; y += tileSize) {
+          ctx.drawImage(floorImage, x, y, tileSize, tileSize)
         }
       }
     } else {
-      const gridSize = Math.max(1, Math.round(baseTileSize * this.zoom))
-      const startX = Math.floor(camX / gridSize) * gridSize
-      const startY = Math.floor(camY / gridSize) * gridSize
-      const endX = Math.min(worldW, camX + width)
-      const endY = Math.min(worldH, camY + height)
+      ctx.fillStyle = '#203629'
+      ctx.fillRect(0, 0, world.width, world.height)
+
+      const gridSize = 64
+      const startX = Math.floor(cameraX / gridSize) * gridSize
+      const startY = Math.floor(cameraY / gridSize) * gridSize
+      const endX = Math.min(world.width, cameraX + width)
+      const endY = Math.min(world.height, cameraY + height)
 
       ctx.strokeStyle = '#304b39'
       ctx.lineWidth = 1
-      ctx.beginPath()
 
+      ctx.beginPath()
       for (let x = startX; x <= endX; x += gridSize) {
-        ctx.moveTo(x, camY)
+        ctx.moveTo(x, cameraY)
         ctx.lineTo(x, endY)
       }
-
       for (let y = startY; y <= endY; y += gridSize) {
-        ctx.moveTo(camX, y)
+        ctx.moveTo(cameraX, y)
         ctx.lineTo(endX, y)
       }
-
       ctx.stroke()
     }
 
     ctx.strokeStyle = '#8aa58e'
     ctx.lineWidth = 4
-    ctx.strokeRect(0, 0, worldW, worldH)
+    ctx.strokeRect(0, 0, world.width, world.height)
 
     ctx.restore()
   }
 
-  private getSprite(path: string): HTMLImageElement | null {
-    const cached = this.imageCache.get(path)
-    if (cached) {
-      return cached.complete && cached.naturalWidth > 0 ? cached : null
-    }
-
-    const img = new Image()
-    img.src = path
-    this.imageCache.set(path, img)
-    return null
-  }
-
-  private isOutsideScreen(
-    screenX: number,
-    screenY: number,
-    padding: number
-  ): boolean {
-    return (
-      screenX + padding < 0 ||
-      screenY + padding < 0 ||
-      screenX - padding > this.canvas.width ||
-      screenY - padding > this.canvas.height
-    )
-  }
-
-  private drawObstacle(obstacle: Entity, fallbackColor: string): void {
-    const position = this.worldToZoomedScreen(obstacle.position)
-    const drawSize = Math.round(obstacle.radius * 2.8 * this.zoom)
-
-    if (this.isOutsideScreen(position.x, position.y, drawSize)) {
+  private drawPickup(pickup: Pickup): void {
+    if (!pickup.active) {
       return
     }
 
-    const treesSheet = this.getSprite('/assets/sprites/environment/trees1.png')
-    if (treesSheet) {
-      const cols = 7
-      const frameWidth = treesSheet.naturalWidth / cols
-      const frameHeight = treesSheet.naturalHeight
-      const variantIndex = Math.abs(obstacle.id) % cols
+    const fallbackColor =
+      pickup.pickupType === 'experience' ? '#38bdf8' : '#22c55e'
 
-      this.context.drawImage(
-        treesSheet,
-        variantIndex * frameWidth,
-        0,
-        frameWidth,
-        frameHeight,
-        Math.round(position.x - drawSize / 2),
-        Math.round(position.y - drawSize * 0.75),
-        drawSize,
-        drawSize
+    const position = this.camera.worldToScreen(pickup.position)
+    const radius = pickup.radius
+
+    if (
+      position.x + radius < 0 ||
+      position.y + radius < 0 ||
+      position.x - radius > this.canvas.width ||
+      position.y - radius > this.canvas.height
+    ) {
+      return
+    }
+
+    if (pickup.pickupType === 'experience') {
+      const sheet = this.resolveImage(
+        ['dungeon_sheet', 'dungeon', 'dungeon_tileset', 'tileset_dungeon', 'loot'],
+        '/assets/game/environment/dungeon.png'
       )
-      return
-    }
 
-    this.drawCircleEntity(obstacle, fallbackColor)
-  }
-
-  private resolveCharacterSprite(player: Player): HTMLImageElement | null {
-    const candidateIds: string[] = []
-    const maybeCharacterId = (player as { characterId?: string }).characterId
-    if (maybeCharacterId) {
-      candidateIds.push(maybeCharacterId)
-    }
-
-    const weaponId = player.weapons[0]?.id ?? ''
-    if (weaponId.includes('wizard')) candidateIds.push('wizard_1')
-    if (weaponId.includes('ranger')) candidateIds.push('ranger_1')
-    if (weaponId.includes('warrior')) candidateIds.push('warrior_1')
-    if (weaponId.includes('cleric')) candidateIds.push('cleric_1')
-    if (weaponId.includes('rogue')) candidateIds.push('rogue_1')
-
-    candidateIds.push('ranger_1')
-
-    for (const id of candidateIds) {
-      const sprite = this.getSprite(`/assets/sprites/characters/${id}.png`)
-      if (sprite) {
-        return sprite
+      if (sheet) {
+        const size = Math.max(20, Math.round(radius * 2.5))
+        this.context.drawImage(
+          sheet,
+          LOOT_BLUE_GEM_RECT.sx,
+          LOOT_BLUE_GEM_RECT.sy,
+          LOOT_BLUE_GEM_RECT.sw,
+          LOOT_BLUE_GEM_RECT.sh,
+          Math.round(position.x - size / 2),
+          Math.round(position.y - size / 2),
+          size,
+          size
+        )
+        return
       }
     }
 
-    return null
+    this.drawEntity(pickup, fallbackColor)
   }
 
-  private drawPlayer(player: Player, fallbackColor: string): void {
-    const position = this.worldToZoomedScreen(player.position)
-    const drawSize = Math.round(player.radius * 2.8 * this.zoom)
-
-    if (this.isOutsideScreen(position.x, position.y, drawSize)) {
+  private drawProjectile(projectile: Projectile): void {
+    if (!projectile.active) {
       return
     }
 
-    const sheet = this.resolveCharacterSprite(player)
-    if (sheet) {
-      const cols = 10
-      const rows = 5
-      const frameWidth = sheet.naturalWidth / cols
-      const frameHeight = sheet.naturalHeight / rows
-      const isMoving = Math.hypot(player.velocity.x, player.velocity.y) > 2
-      const col = isMoving ? Math.floor(performance.now() / 120) % cols : 0
-      const row = isMoving ? 2 : 0
+    const fallbackColor =
+      projectile.ownerType === 'player' ? '#facc15' : '#fb923c'
 
-      this.context.save()
-      if (player.velocity.x < -1) {
+    const position = this.camera.worldToScreen(projectile.position)
+    const radius = projectile.radius
+
+    if (
+      position.x + radius * 2 < 0 ||
+      position.y + radius * 2 < 0 ||
+      position.x - radius * 2 > this.canvas.width ||
+      position.y - radius * 2 > this.canvas.height
+    ) {
+      return
+    }
+
+    if (projectile.ownerType === 'player') {
+      const sheet = this.resolveImage(
+        ['dungeon_sheet', 'dungeon', 'dungeon_tileset', 'tileset_dungeon', 'weapons'],
+        '/assets/game/environment/dungeon.png'
+      )
+
+      if (sheet) {
+        const vx = projectile.velocity?.x ?? 1
+        const vy = projectile.velocity?.y ?? 0
+        const angle =
+          Math.hypot(vx, vy) > 0.0001 ? Math.atan2(vy, vx) : 0
+
+        const length = Math.max(32, Math.round(radius * 3.5))
+        const thickness = Math.max(14, Math.round(radius * 1.5))
+
+        this.context.save()
         this.context.translate(position.x, position.y)
-        this.context.scale(-1, 1)
+        this.context.rotate(angle)
         this.context.drawImage(
           sheet,
-          col * frameWidth,
-          row * frameHeight,
-          frameWidth,
-          frameHeight,
-          Math.round(-drawSize / 2),
-          Math.round(-drawSize / 2),
-          drawSize,
-          drawSize
+          WEAPON_ARROW_RECT.sx,
+          WEAPON_ARROW_RECT.sy,
+          WEAPON_ARROW_RECT.sw,
+          WEAPON_ARROW_RECT.sh,
+          Math.round(-length / 2),
+          Math.round(-thickness / 2),
+          length,
+          thickness
         )
-      } else {
-        this.context.drawImage(
-          sheet,
-          col * frameWidth,
-          row * frameHeight,
-          frameWidth,
-          frameHeight,
-          Math.round(position.x - drawSize / 2),
-          Math.round(position.y - drawSize / 2),
-          drawSize,
-          drawSize
-        )
+        this.context.restore()
+        return
       }
-      this.context.restore()
+    }
+
+    this.drawEntity(projectile, fallbackColor)
+  }
+
+  private drawEnemy(enemy: Enemy, world: GameWorld): void {
+    if (!enemy.active) {
       return
     }
 
-    this.drawCircleEntity(player, fallbackColor)
-  }
-
-  private resolveEnemySprite(enemy: Enemy): HTMLImageElement | null {
-    const direct = this.getSprite(`/assets/sprites/enemies/${enemy.enemyType}.png`)
-    if (direct) {
-      return direct
+    if (!this.enemySpriteKeys.has(enemy.enemyType)) {
+      this.enemySpriteKeys.set(
+        enemy.enemyType,
+        getEnemyDefinition(enemy.enemyType).spriteKey
+      )
     }
 
-    const fallbackMap: Record<string, string> = {
-      orc: 'orc_1',
-      slime: 'slime_1',
-      ranger: 'ranger_1',
-      wizard: 'wizard_1'
-    }
-    const mapped = fallbackMap[enemy.enemyType]
-    if (mapped) {
-      return this.getSprite(`/assets/sprites/enemies/${mapped}.png`)
-    }
+    const spriteKey = this.enemySpriteKeys.get(enemy.enemyType)
+    const image = spriteKey ? this.spriteLibrary.get(spriteKey) : null
+    const config = spriteKey ? SPRITE_SHEETS[spriteKey] : undefined
 
-    return null
-  }
+    if (image && config) {
+      const velocity = Math.hypot(enemy.velocity.x, enemy.velocity.y)
+      const direction = world.player.position.x - enemy.position.x >= 0 ? 'right' : 'left'
+      const position = this.camera.worldToScreen(enemy.position)
 
-  private drawEnemy(enemy: Enemy, fallbackColor: string): void {
-    const position = this.worldToZoomedScreen(enemy.position)
-    const drawSize = Math.round((enemy.isBoss ? enemy.radius * 3.2 : enemy.radius * 2.6) * this.zoom)
-
-    if (this.isOutsideScreen(position.x, position.y, drawSize)) {
-      return
-    }
-
-    const sheet = this.resolveEnemySprite(enemy)
-    if (sheet) {
-      const cols = 10
-      const rows = 5
-      const frameWidth = sheet.naturalWidth / cols
-      const frameHeight = sheet.naturalHeight / rows
-      const col = Math.floor(performance.now() / 120) % cols
-      const row = 2
-
-      this.context.save()
-      if (enemy.velocity.x < -1) {
-        this.context.translate(position.x, position.y)
-        this.context.scale(-1, 1)
-        this.context.drawImage(
-          sheet,
-          col * frameWidth,
-          row * frameHeight,
-          frameWidth,
-          frameHeight,
-          Math.round(-drawSize / 2),
-          Math.round(-drawSize / 2),
-          drawSize,
-          drawSize
-        )
-      } else {
-        this.context.drawImage(
-          sheet,
-          col * frameWidth,
-          row * frameHeight,
-          frameWidth,
-          frameHeight,
-          Math.round(position.x - drawSize / 2),
-          Math.round(position.y - drawSize / 2),
-          drawSize,
-          drawSize
-        )
+      drawSprite(
+        this.context,
+        image,
+        config,
+        position,
+        enemy,
+        world.elapsedTime,
+        velocity > 1 ? 'move' : 'idle',
+        direction,
+        this.canvas.width,
+        this.canvas.height
+      )
+      if (DEBUG_DRAW_HITBOXES) {
+        this.drawHitbox(position, enemy.radius)
       }
-      this.context.restore()
       return
     }
 
-    this.drawCircleEntity(enemy, fallbackColor)
+    this.drawEntity(enemy, enemy.isBoss ? '#9333ea' : '#ef4444')
   }
 
-  private drawCircleEntity(entity: Entity, color: string): void {
-    const position = this.worldToZoomedScreen(entity.position)
-    const radius = Math.max(1, Math.round(entity.radius * this.zoom))
+  private drawPlayer(world: GameWorld): void {
+    const player = world.player
+    if (!player.active) {
+      return
+    }
 
-    if (this.isOutsideScreen(position.x, position.y, radius)) {
+    if (player.velocity.x > 0) {
+      this.playerFacing = 'right'
+    } else if (player.velocity.x < 0) {
+      this.playerFacing = 'left'
+    }
+
+    const image = this.spriteLibrary.get(PLAYER_SPRITE_KEY)
+    const config = SPRITE_SHEETS[PLAYER_SPRITE_KEY]
+
+    if (image && config) {
+      const velocity = Math.hypot(player.velocity.x, player.velocity.y)
+      const position = this.camera.worldToScreen(player.position)
+      drawSprite(
+        this.context,
+        image,
+        config,
+        position,
+        player,
+        world.elapsedTime,
+        velocity > 1 ? 'move' : 'idle',
+        this.playerFacing,
+        this.canvas.width,
+        this.canvas.height
+      )
+      if (DEBUG_DRAW_HITBOXES) {
+        this.drawHitbox(position, player.radius)
+      }
+      return
+    }
+
+    this.drawEntity(player, '#60a5fa')
+  }
+
+  private drawHitbox(position: Vector2, radius: number): void {
+    this.context.beginPath()
+    this.context.arc(position.x, position.y, radius, 0, Math.PI * 2)
+    this.context.strokeStyle = '#facc15'
+    this.context.lineWidth = 1
+    this.context.stroke()
+  }
+
+  private drawEntity(entity: Entity, color: string): void {
+    if (!entity.active) {
+      return
+    }
+
+    const position = this.camera.worldToScreen(entity.position)
+    const radius = entity.radius
+
+    // Не отрисовываем сущности за пределами экрана.
+    if (
+      position.x + radius < 0 ||
+      position.y + radius < 0 ||
+      position.x - radius > this.canvas.width ||
+      position.y - radius > this.canvas.height
+    ) {
       return
     }
 
     this.context.beginPath()
-    this.context.arc(position.x, position.y, radius, 0, Math.PI * 2)
+
+    this.context.arc(
+      position.x,
+      position.y,
+      radius,
+      0,
+      Math.PI * 2
+    )
+
     this.context.fillStyle = color
     this.context.fill()
   }

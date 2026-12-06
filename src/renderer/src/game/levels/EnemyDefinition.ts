@@ -1,3 +1,5 @@
+import type { RangedAttackConfig } from './RangedAttackConfig'
+
 /** Балансовые и визуальные данные разновидности противника. */
 export interface EnemyDefinition {
   id: string
@@ -10,4 +12,5 @@ export interface EnemyDefinition {
   isBoss: boolean
   behavior: 'chase' | 'ranged' | 'boss'
   spriteKey: string | null
+  ranged?: RangedAttackConfig
 }
