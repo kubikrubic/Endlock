@@ -50,7 +50,7 @@ function createStandardSheet(
   }
 }
 
-export const PLAYER_SPRITE_KEY = 'warrior_1'
+export const PLAYER_SPRITE_KEY = 'ranger_1'
 
 export const SPRITE_SHEETS: Record<string, SpriteSheetConfig> = {
   warrior_1: createStandardSheet('right', { x: 6, y: 0, width: 21, height: 32 }),

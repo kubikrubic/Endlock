@@ -49,16 +49,13 @@ export class CanvasRenderer {
   private readonly camera = new Camera()
   private readonly spriteLibrary: SpriteLibrary
   private readonly enemySpriteKeys = new Map<string, string | null>()
-<<<<<<< HEAD
   private readonly fallbackImages = new Map<string, HTMLImageElement | null>()
   private floorPattern: CanvasPattern | null = null
   private floorPatternSource: HTMLImageElement | CanvasImageSource | null = null
-=======
   private readonly obstacleVariantIds = new Map<number, string>()
   private obstacleDrawOrder: Entity[] | null = null
   private obstacleDrawSource: Entity[] | null = null
   private theme: LevelTheme | null = null
->>>>>>> origin/main
   private playerFacing: 'left' | 'right' = 'right'
 
   constructor(private readonly canvas: HTMLCanvasElement) {

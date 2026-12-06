@@ -9,5 +9,7 @@ export const GAME_SPRITE_URLS: Record<string, string> = {
   minotaur: new URL('./bosses/minotaur.png', import.meta.url).href,
   'catacomb-lord': new URL('./bosses/catacomb-lord.png', import.meta.url).href,
   'env-trees': new URL('./environment/trees.png', import.meta.url).href,
-  'env-dungeon-columns': new URL('./environment/dungeon-columns.png', import.meta.url).href
+  'env-dungeon-columns': new URL('./environment/dungeon-columns.png', import.meta.url).href,
+  grass_floor: new URL('./environment/floor.png', import.meta.url).href,
+  dungeon_sheet: new URL('./environment/dungeon.png', import.meta.url).href,
 }

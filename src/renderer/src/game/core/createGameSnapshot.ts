@@ -16,7 +16,7 @@ export function createGameSnapshot(
     return {
       levelId: null,
       status: 'idle',
-
+      
       health: 0,
       maxHealth: 0,
 
