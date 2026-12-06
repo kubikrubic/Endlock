@@ -1,5 +1,6 @@
 import type { EnemyDefinition } from './EnemyDefinition'
 import type { RangedAttackConfig } from './RangedAttackConfig'
+import type { BossAttackConfig } from './BossAttackConfig'
 
 // TODO: баланс — все числовые параметры стартовых противников собраны здесь.
 const RANGED_ATTACK_CONFIGS: Record<'archer' | 'mage', RangedAttackConfig> = {
@@ -22,6 +23,38 @@ const RANGED_ATTACK_CONFIGS: Record<'archer' | 'mage', RangedAttackConfig> = {
     projectileDamage: 9,
     projectileRadius: 8,
     projectileLifetime: 3
+  }
+}
+
+// TODO: баланс — параметры круговых атак боссов собраны здесь.
+const BOSS_ATTACK_CONFIGS: Record<'minotaur' | 'catacomb-lord', BossAttackConfig> = {
+  minotaur: {
+    triggerRange: 170,
+    zoneRadius: 150,
+    attackDuration: 1.5,
+    impactFraction: 0.6,
+    cooldown: 3,
+    damage: 30,
+    zoneColor: '#ef4444',
+    debrisColors: ['#8b6b4a', '#6f5538', '#a8a29e', '#78716c'],
+    debrisCount: 18,
+    debrisSpeedMin: 120,
+    debrisSpeedMax: 260,
+    debrisLifetime: 0.7
+  },
+  'catacomb-lord': {
+    triggerRange: 200,
+    zoneRadius: 190,
+    attackDuration: 1.6,
+    impactFraction: 0.45,
+    cooldown: 3.5,
+    damage: 40,
+    zoneColor: '#2dd4bf',
+    debrisColors: ['#30c0a0', '#5eead4', '#2dd4bf', '#188068'],
+    debrisCount: 22,
+    debrisSpeedMin: 120,
+    debrisSpeedMax: 260,
+    debrisLifetime: 0.7
   }
 }
 
@@ -85,7 +118,8 @@ export const ENEMY_DEFINITIONS: Record<string, EnemyDefinition> = {
     experienceReward: 0,
     isBoss: true,
     behavior: 'boss',
-    spriteKey: 'minotaur'
+    spriteKey: 'minotaur',
+    bossAttack: BOSS_ATTACK_CONFIGS.minotaur
   },
   'armored-skeleton': {
     id: 'armored-skeleton',
@@ -122,7 +156,8 @@ export const ENEMY_DEFINITIONS: Record<string, EnemyDefinition> = {
     experienceReward: 0,
     isBoss: true,
     behavior: 'boss',
-    spriteKey: 'catacomb-lord'
+    spriteKey: 'catacomb-lord',
+    bossAttack: BOSS_ATTACK_CONFIGS['catacomb-lord']
   }
 }
 

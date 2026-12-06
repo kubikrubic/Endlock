@@ -9,6 +9,7 @@ import { SpriteLibrary } from './SpriteLibrary'
 import { drawSprite } from './drawSprite'
 import { PLAYER_SPRITE_KEY, SPRITE_SHEETS } from './spriteSheets'
 import { getEnemyAttack } from '../systems/enemyAttackState'
+import { drawDebris, drawGroundEffects } from './drawEffects'
 import type { LevelTheme } from '../levels/obstacleVariants'
 import { pickObstacleVariant } from '../levels/obstacleVariants'
 import { OBSTACLE_SPRITES, drawObstacleSprite } from './obstacleSprites'
@@ -112,6 +113,12 @@ getViewport(world: GameWorld): Viewport {
       )
     }
 
+    drawGroundEffects(
+      this.context,
+      world,
+      (position) => this.camera.worldToScreen(position)
+    )
+
     for (const enemy of world.enemies) {
       this.drawEnemy(enemy, world)
     }
@@ -124,6 +131,12 @@ getViewport(world: GameWorld): Viewport {
           : '#fb923c'
       )
     }
+
+    drawDebris(
+      this.context,
+      world,
+      (position) => this.camera.worldToScreen(position)
+    )
 
     this.drawPlayer(world)
   }
