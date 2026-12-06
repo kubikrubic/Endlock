@@ -110,7 +110,6 @@ export const ENEMY_DEFINITIONS: Record<string, EnemyDefinition> = {
     isBoss: false,
     behavior: 'ranged',
     spriteKey: 'wizard_1',
-    // TODO: AoE-зоны (потребуют новой сущности, согласовать с командой).
     ranged: RANGED_ATTACK_CONFIGS.mage
   },
   'catacomb-lord': {
@@ -123,8 +122,7 @@ export const ENEMY_DEFINITIONS: Record<string, EnemyDefinition> = {
     experienceReward: 0,
     isBoss: true,
     behavior: 'boss',
-    // TODO: спрайт босса пока отсутствует.
-    spriteKey: null
+    spriteKey: 'catacomb-lord'
   }
 }
 
