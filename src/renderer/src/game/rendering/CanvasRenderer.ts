@@ -8,6 +8,7 @@ import { GAME_SPRITE_URLS } from '../../assets/game/manifest'
 import { SpriteLibrary } from './SpriteLibrary'
 import { drawSprite } from './drawSprite'
 import { PLAYER_SPRITE_KEY, SPRITE_SHEETS } from './spriteSheets'
+import { getEnemyAttack } from '../systems/enemyAttackState'
 
 const DEBUG_DRAW_HITBOXES = false
 
@@ -175,6 +176,7 @@ getViewport(world: GameWorld): Viewport {
       return
     }
 
+    const definition = getEnemyDefinition(enemy.enemyType)
     if (!this.enemySpriteKeys.has(enemy.enemyType)) {
       this.enemySpriteKeys.set(
         enemy.enemyType,
@@ -188,6 +190,23 @@ getViewport(world: GameWorld): Viewport {
 
     if (image && config) {
       const velocity = Math.hypot(enemy.velocity.x, enemy.velocity.y)
+      const attack = getEnemyAttack(enemy, world.elapsedTime)
+      const playerDistance = Math.hypot(
+        world.player.position.x - enemy.position.x,
+        world.player.position.y - enemy.position.y
+      )
+      const isContactAttacker =
+        !enemy.isBoss &&
+        definition.behavior !== 'ranged' &&
+        definition.behavior !== 'boss' &&
+        playerDistance <= world.player.radius + enemy.radius + 4
+      const animation = attack
+        ? 'attack'
+        : isContactAttacker
+          ? 'attack'
+          : velocity > 1
+            ? 'move'
+            : 'idle'
       const direction = world.player.position.x - enemy.position.x >= 0 ? 'right' : 'left'
       const position = this.camera.worldToScreen(enemy.position)
 
@@ -198,10 +217,11 @@ getViewport(world: GameWorld): Viewport {
         position,
         enemy,
         world.elapsedTime,
-        velocity > 1 ? 'move' : 'idle',
+        animation,
         direction,
         this.canvas.width,
-        this.canvas.height
+        this.canvas.height,
+        attack?.progress
       )
       if (DEBUG_DRAW_HITBOXES) {
         this.drawHitbox(position, enemy.radius)

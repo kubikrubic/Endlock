@@ -7,7 +7,7 @@ const FRAME_PADDING = 1
 
 const paddedFrames = new WeakMap<HTMLImageElement, Map<string, HTMLCanvasElement>>()
 
-export type SpriteAnimation = 'idle' | 'move'
+export type SpriteAnimation = 'idle' | 'move' | 'attack'
 
 function getPaddedFrame(
   image: HTMLImageElement,
@@ -65,10 +65,17 @@ export function drawSprite(
   animation: SpriteAnimation,
   direction: 'left' | 'right',
   viewportWidth: number,
-  viewportHeight: number
+  viewportHeight: number,
+  attackProgress?: number
 ): void {
   const animationConfig = config.animations[animation]
-  const frame = Math.floor(time * animationConfig.fps + entity.id * 3) % animationConfig.frames
+  const frame =
+    animation === 'attack' && attackProgress !== undefined
+      ? Math.max(
+          0,
+          Math.min(animationConfig.frames - 1, Math.floor(attackProgress * animationConfig.frames))
+        )
+      : Math.floor(time * animationConfig.fps + entity.id * 3) % animationConfig.frames
   const sourceX = frame * config.frameWidth
   const sourceY = animationConfig.row * config.frameHeight
   const scale = config.scale
