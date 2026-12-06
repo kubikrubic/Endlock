@@ -1,0 +1,16 @@
+node_modules
+dist
+out
+.DS_Store
+.eslintcache
+*.log*
+
+# Серверная часть
+/server/node_modules/
+/server/dist/
+/server/data/
+/server/.env
+/server-release/
+
+# Временные файлы конфигурации Electron Vite
+electron.vite.config.ts.*.mjs
