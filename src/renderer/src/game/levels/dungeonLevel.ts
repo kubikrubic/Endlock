@@ -10,7 +10,7 @@ export const DUNGEON_LEVEL: LevelConfig = {
   width: 2800,
   height: 2800,
   playerSpawn,
-  duration: 0,
+  duration: 300,
   waves: [
     {
       startTime: 0,
