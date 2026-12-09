@@ -29,7 +29,7 @@ const RANGED_ATTACK_CONFIGS: Record<'archer' | 'mage', RangedAttackConfig> = {
 // TODO: баланс — параметры круговых атак боссов собраны здесь.
 const BOSS_ATTACK_CONFIGS: Record<'minotaur' | 'catacomb-lord', BossAttackConfig> = {
   minotaur: {
-    triggerRange: 170,
+    triggerRange: 150,
     zoneRadius: 150,
     attackDuration: 1.5,
     impactFraction: 0.6,
