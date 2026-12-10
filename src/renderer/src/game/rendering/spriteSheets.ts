@@ -22,6 +22,7 @@ export interface SpriteSheetConfig {
     idle: SpriteAnimationConfig
     move: SpriteAnimationConfig
     attack: SpriteAnimationConfig
+    death: SpriteAnimationConfig
   }
 }
 
@@ -32,7 +33,13 @@ const CATACOMB_LORD_SPRITE_SCALE = 3
 const STANDARD_ANIMATIONS = {
   idle: { row: 0, frames: 10, fps: 6 },
   move: { row: 2, frames: 10, fps: 10 },
-  attack: { row: 3, frames: 10, fps: 14 }
+  attack: { row: 3, frames: 10, fps: 14 },
+  death: { row: 4, frames: 10, fps: 14 }
+}
+
+const BOSS_ANIMATIONS = {
+  ...STANDARD_ANIMATIONS,
+  death: { row: 4, frames: 10, fps: 8 }
 }
 
 function createStandardSheet(
@@ -69,7 +76,7 @@ export const SPRITE_SHEETS: Record<string, SpriteSheetConfig> = {
     scale: MINOTAUR_SPRITE_SCALE,
     facing: 'left',
     contentBox: { x: 4, y: 15, width: 36, height: 33 },
-    animations: STANDARD_ANIMATIONS
+    animations: BOSS_ANIMATIONS
   },
   'catacomb-lord': {
     frameWidth: 48,
@@ -78,6 +85,6 @@ export const SPRITE_SHEETS: Record<string, SpriteSheetConfig> = {
     scale: CATACOMB_LORD_SPRITE_SCALE,
     facing: 'left',
     contentBox: { x: 5, y: 9, width: 37, height: 31 },
-    animations: STANDARD_ANIMATIONS
+    animations: BOSS_ANIMATIONS
   }
 }

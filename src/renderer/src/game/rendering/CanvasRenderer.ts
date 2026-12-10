@@ -9,13 +9,16 @@ import { Camera } from './Camera'
 import { getEnemyDefinition } from '../levels/enemyDefinitions'
 import { GAME_SPRITE_URLS } from '../../assets/game/manifest'
 import { SpriteLibrary } from './SpriteLibrary'
-import { drawSprite } from './drawSprite'
+import { drawSprite, getPaddedFrame } from './drawSprite'
 import { PLAYER_SPRITE_KEY, SPRITE_SHEETS } from './spriteSheets'
 import { getEnemyAttack } from '../systems/enemyAttackState'
-import { drawDebris, drawGroundEffects } from './drawEffects'
+import { getProjectileStyle } from '../effects/projectileStyle'
+import { drawBossAura, drawDebris, drawGroundEffects, drawProjectileImpacts } from './drawEffects'
+import { getWorldEffects } from '../effects/worldEffects'
 import type { LevelTheme } from '../levels/obstacleVariants'
 import { pickObstacleVariant } from '../levels/obstacleVariants'
 import { OBSTACLE_SPRITES, drawObstacleSprite } from './obstacleSprites'
+import { PROJECTILE_SPRITES } from './projectileSprites'
 
 const DEBUG_DRAW_HITBOXES = false
 
@@ -290,6 +293,14 @@ export class CanvasRenderer {
       }
     }
 
+    drawBossAura(
+      this.context,
+      world,
+      (position) => this.camera.worldToScreen(position)
+    )
+
+    this.drawDeathEffects(world)
+
     for (const enemy of world.enemies) {
       if (enemy.active) {
         renderables.push({
@@ -502,8 +513,12 @@ export class CanvasRenderer {
         definition.behavior !== 'ranged' &&
         definition.behavior !== 'boss' &&
         playerDistance <= world.player.radius + enemy.radius + 4
+      const attackAnimation =
+        attack?.animation === 'special' && config.animations.special
+          ? 'special'
+          : 'attack'
       const animation = attack
-        ? 'attack'
+        ? attackAnimation
         : isContactAttacker
           ? 'attack'
           : velocity > 1

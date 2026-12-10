@@ -26,6 +26,7 @@ import { BossBehaviorSystem } from '../systems/BossBehaviorSystem'
 import { EnemySeparationSystem } from '../systems/EnemySeparationSystem'
 
 import { CollisionSystem } from '../systems/CollisionSystem'
+import { DeathEffectSystem } from '../systems/DeathEffectSystem'
 import { ProjectileLifetimeSystem } from '../systems/ProjectileLifetimeSystem'
 import { CleanupSystem } from '../systems/CleanupSystem'
 import { WeaponSystem } from '../weapons/WeaponSystem'
@@ -136,7 +137,8 @@ export class GameEngine implements GameSession {
       new CollisionSystem(),
       new CleanupSystem(),
       new WeaponSystem(),
-      new ProgressionSystem()
+      new ProgressionSystem(),
+      new DeathEffectSystem(),
     )
 
     this.snapshotTimer = 0
@@ -444,3 +446,4 @@ export class GameEngine implements GameSession {
     return getLevelConfig(levelId)
   }
 }
+
