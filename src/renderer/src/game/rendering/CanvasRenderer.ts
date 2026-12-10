@@ -12,13 +12,14 @@ import { SpriteLibrary } from './SpriteLibrary'
 import { drawSprite, getPaddedFrame } from './drawSprite'
 import { PLAYER_SPRITE_KEY, SPRITE_SHEETS } from './spriteSheets'
 import { getEnemyAttack } from '../systems/enemyAttackState'
-import { getProjectileStyle } from '../effects/projectileStyle'
-import { drawBossAura, drawDebris, drawGroundEffects, drawProjectileImpacts } from './drawEffects'
-import { getWorldEffects } from '../effects/worldEffects'
+//import { getProjectileStyle } from '../effects/projectileStyle'
+//import { drawBossAura, drawDebris, drawGroundEffects, drawProjectileImpacts } from './drawEffects'
+//import { getWorldEffects } from '../effects/worldEffects'
 import type { LevelTheme } from '../levels/obstacleVariants'
 import { pickObstacleVariant } from '../levels/obstacleVariants'
 import { OBSTACLE_SPRITES, drawObstacleSprite } from './obstacleSprites'
-import { PROJECTILE_SPRITES } from './projectileSprites'
+//import { PROJECTILE_SPRITES } from './projectileSprites'ы
+//Закоментил конфликтные части(для изменения позже)
 
 const DEBUG_DRAW_HITBOXES = false
 
@@ -275,7 +276,7 @@ export class CanvasRenderer {
       )
     }
 
-    drawGroundEffects(this.context, world, (position) => this.camera.worldToScreen(position))
+    //drawGroundEffects(this.context, world, (position) => this.camera.worldToScreen(position))
 
     for (const pickup of world.pickups) {
       this.drawPickup(pickup)
@@ -293,9 +294,9 @@ export class CanvasRenderer {
       }
     }
 
-    drawBossAura(this.context, world, (position) => this.camera.worldToScreen(position))
+   // drawBossAura(this.context, world, (position) => this.camera.worldToScreen(position))
 
-    this.drawDeathEffects(world)
+    //this.drawDeathEffects(world)
 
     for (const enemy of world.enemies) {
       if (enemy.active) {
@@ -323,7 +324,7 @@ export class CanvasRenderer {
     }
 
     this.drawSlashEffects(world)
-    drawDebris(this.context, world, (position) => this.camera.worldToScreen(position))
+    //drawDebris(this.context, world, (position) => this.camera.worldToScreen(position))
   }
 
   private resolveImage(
