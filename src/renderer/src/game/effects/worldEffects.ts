@@ -7,6 +7,37 @@ export interface GroundZone {
   startTime: number
   impactTime: number
   color: string
+  cancelled: boolean
+}
+
+export interface ChargeLane {
+  x: number
+  y: number
+  angle: number
+  length: number
+  width: number
+  color: string
+  startTime: number
+  endTime: number
+  cancelled: boolean
+}
+
+export interface SummonRune {
+  x: number
+  y: number
+  startTime: number
+  spawnTime: number
+  color: string
+  cancelled: boolean
+}
+
+export interface ProjectileImpact {
+  x: number
+  y: number
+  angle: number
+  spriteKey: string
+  startTime: number
+  duration: number
 }
 
 export interface Shockwave {
@@ -45,6 +76,9 @@ export interface DeathEffect {
 
 export interface WorldEffects {
   groundZones: GroundZone[]
+  lanes: ChargeLane[]
+  runes: SummonRune[]
+  impacts: ProjectileImpact[]
   shockwaves: Shockwave[]
   debris: Debris[]
   deaths: DeathEffect[]
@@ -57,7 +91,15 @@ const worldEffects = new WeakMap<GameWorld, WorldEffects>()
 export function getWorldEffects(world: GameWorld): WorldEffects {
   let effects = worldEffects.get(world)
   if (!effects) {
-    effects = { groundZones: [], shockwaves: [], debris: [], deaths: [] }
+    effects = {
+      groundZones: [],
+      lanes: [],
+      runes: [],
+      impacts: [],
+      shockwaves: [],
+      debris: [],
+      deaths: []
+    }
     worldEffects.set(world, effects)
   }
   return effects
@@ -71,15 +113,40 @@ export function addGroundZone(
   startTime: number,
   impactTime: number,
   color: string
-): void {
-  getWorldEffects(world).groundZones.push({
+): GroundZone {
+  const zone = {
     x,
     y,
     radius,
     startTime,
     impactTime,
-    color
-  })
+    color,
+    cancelled: false
+  }
+  getWorldEffects(world).groundZones.push(zone)
+  return zone
+}
+
+export function cancelGroundZone(zone: GroundZone): void {
+  zone.cancelled = true
+}
+
+export function addChargeLane(world: GameWorld, lane: ChargeLane): ChargeLane {
+  getWorldEffects(world).lanes.push(lane)
+  return lane
+}
+
+export function addSummonRune(world: GameWorld, rune: SummonRune): SummonRune {
+  getWorldEffects(world).runes.push(rune)
+  return rune
+}
+
+export function addProjectileImpact(world: GameWorld, impact: ProjectileImpact): void {
+  getWorldEffects(world).impacts.push(impact)
+}
+
+export function cancelChargeLane(lane: ChargeLane): void {
+  lane.cancelled = true
 }
 
 export function addShockwave(
@@ -115,7 +182,12 @@ export function addDeathEffect(world: GameWorld, effect: DeathEffect): void {
 
 export function pruneExpiredEffects(world: GameWorld, time: number): void {
   const effects = getWorldEffects(world)
-  effects.groundZones = effects.groundZones.filter((zone) => time < zone.impactTime + 0.25)
+  effects.groundZones = effects.groundZones.filter(
+    (zone) => !zone.cancelled && time < zone.impactTime + 0.25
+  )
+  effects.lanes = effects.lanes.filter((lane) => !lane.cancelled && time < lane.endTime)
+  effects.runes = effects.runes.filter((rune) => !rune.cancelled && time < rune.spawnTime + 0.4)
+  effects.impacts = effects.impacts.filter((impact) => time < impact.startTime + impact.duration)
   effects.shockwaves = effects.shockwaves.filter(
     (shockwave) => time < shockwave.startTime + shockwave.duration
   )
