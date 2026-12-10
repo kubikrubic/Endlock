@@ -138,7 +138,7 @@ export class GameEngine implements GameSession {
       new CleanupSystem(),
       new WeaponSystem(),
       new ProgressionSystem(),
-      new DeathEffectSystem(),
+      new DeathEffectSystem()
     )
 
     this.snapshotTimer = 0
@@ -446,4 +446,3 @@ export class GameEngine implements GameSession {
     return getLevelConfig(levelId)
   }
 }
-

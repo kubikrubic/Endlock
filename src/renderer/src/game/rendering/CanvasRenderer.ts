@@ -293,11 +293,7 @@ export class CanvasRenderer {
       }
     }
 
-    drawBossAura(
-      this.context,
-      world,
-      (position) => this.camera.worldToScreen(position)
-    )
+    drawBossAura(this.context, world, (position) => this.camera.worldToScreen(position))
 
     this.drawDeathEffects(world)
 
@@ -514,9 +510,7 @@ export class CanvasRenderer {
         definition.behavior !== 'boss' &&
         playerDistance <= world.player.radius + enemy.radius + 4
       const attackAnimation =
-        attack?.animation === 'special' && config.animations.special
-          ? 'special'
-          : 'attack'
+        attack?.animation === 'special' && config.animations.special ? 'special' : 'attack'
       const animation = attack
         ? attackAnimation
         : isContactAttacker
