@@ -6,11 +6,7 @@ import { provideGameSession } from '../composables/useGameSession'
 
 import { useNavigationStore } from '../stores/navigation'
 
-const {
-  session,
-  snapshot,
-  disposeSession
-} = provideGameSession()
+const { session, snapshot, disposeSession } = provideGameSession()
 
 function togglePause(): void {
   if (snapshot.value?.status === 'paused') {
@@ -38,17 +34,11 @@ onBeforeUnmount(() => {
       <div>Здоровье: {{ snapshot?.health }}</div>
       <div>Время: {{ snapshot?.elapsedTime.toFixed(1) }} с</div>
 
-      <button @click="togglePause">
-        Пауза / Продолжить
-      </button>
+      <button @click="togglePause">Пауза / Продолжить</button>
 
-      <button @click="session?.restart()">
-        Перезапустить
-      </button>
+      <button @click="session?.restart()">Перезапустить</button>
 
-      <button @click="navigation.navigateTo('menu')">
-        В главное меню
-      </button>
+      <button @click="navigation.navigateTo('menu')">В главное меню</button>
 
       <small>Управление: WASD или стрелки</small>
     </div>

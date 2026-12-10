@@ -11,6 +11,10 @@ export type GameEvent =
       enemy: Enemy
     }
   | {
+      type: 'enemy-damaged'
+      enemy: Enemy
+    }
+  | {
       type: 'player-damaged'
       damage: number
     }

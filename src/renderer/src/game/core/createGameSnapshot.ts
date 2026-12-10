@@ -16,7 +16,7 @@ export function createGameSnapshot(
     return {
       levelId: null,
       status: 'idle',
-      
+
       health: 0,
       maxHealth: 0,
 
@@ -28,7 +28,7 @@ export function createGameSnapshot(
       score: 0,
       kills: 0,
 
-      upgradeOptions: [],
+      upgradeOptions: []
     }
   }
 
@@ -41,19 +41,19 @@ export function createGameSnapshot(
 
     level: world.player.level,
     experience: world.player.experience,
-    experienceToNextLevel:
-      world.player.experienceToNextLevel,
+    experienceToNextLevel: world.player.experienceToNextLevel,
 
     elapsedTime: world.elapsedTime,
     score: world.score,
     kills: world.kills,
 
-    upgradeOptions: world.status === 'level-up'
-      ? pendingUpgrades.map((upgrade) => ({
-          id: upgrade.id,
-          name: upgrade.name,
-          description: upgrade.description
-        }))
-      : [],
+    upgradeOptions:
+      world.status === 'level-up'
+        ? pendingUpgrades.map((upgrade) => ({
+            id: upgrade.id,
+            name: upgrade.name,
+            description: upgrade.description
+          }))
+        : []
   }
 }

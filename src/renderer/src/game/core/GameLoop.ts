@@ -42,10 +42,7 @@ export class GameLoop {
     this.frameId = null
 
     if (this.previousTime !== null) {
-      const deltaTime = Math.min(
-        (currentTime - this.previousTime) / 1000,
-        this.maxDeltaTime
-      )
+      const deltaTime = Math.min((currentTime - this.previousTime) / 1000, this.maxDeltaTime)
 
       this.previousTime = currentTime
       this.onFrame(deltaTime)

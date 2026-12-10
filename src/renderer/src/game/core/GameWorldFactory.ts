@@ -8,14 +8,12 @@ import { CHARACTER_STARTER_WEAPONS } from '../weapons/starterWeapons'
  * Создаёт начальное состояние игрового мира.
  */
 export class GameWorldFactory {
-  constructor(
-    private readonly idGenerator: EntityIdGenerator
-  ) {}
+  constructor(private readonly idGenerator: EntityIdGenerator) {}
 
   create(level: LevelConfig, characterId = 'ranger_1'): GameWorld {
     const player = this.createPlayer(level, characterId)
 
-   return {
+    return {
       player,
 
       enemies: [],
@@ -42,14 +40,17 @@ export class GameWorldFactory {
    */
   private createPlayer(level: LevelConfig, characterId: string): Player {
     const createStarterWeapon =
-      CHARACTER_STARTER_WEAPONS[characterId] ??
-      CHARACTER_STARTER_WEAPONS.ranger_1
+      CHARACTER_STARTER_WEAPONS[characterId] ?? CHARACTER_STARTER_WEAPONS.ranger_1
 
     const initialWeapons = createStarterWeapon ? [createStarterWeapon()] : []
 
     return {
       id: this.idGenerator.generate(),
       type: 'player',
+
+      // Сохраняем выбранный класс на игроке для отрисовки нужного спрайта
+      characterId,
+      spriteKey: characterId,
 
       position: { ...level.playerSpawn },
       velocity: { x: 0, y: 0 },
@@ -65,7 +66,8 @@ export class GameWorldFactory {
         damageMultiplier: 1,
         attackSpeedMultiplier: 1,
         defense: 0,
-        pickupRadius: 60
+        pickupRadius: 60,
+        bonusAttacks: 0
       },
 
       weapons: initialWeapons,
@@ -73,6 +75,6 @@ export class GameWorldFactory {
       level: 1,
       experience: 0,
       experienceToNextLevel: 10
-    }
+    } as Player
   }
 }

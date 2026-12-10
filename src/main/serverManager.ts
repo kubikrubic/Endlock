@@ -5,9 +5,7 @@ import { join } from 'node:path'
 let serverProcess: UtilityProcess | null = null
 let isStopping = false
 
-export function startServer(
-  onUnexpectedExit: (code: number) => void
-): Promise<void> {
+export function startServer(onUnexpectedExit: (code: number) => void): Promise<void> {
   return new Promise((resolve, reject) => {
     if (serverProcess !== null) {
       reject(new Error('Серверный процесс уже существует'))
@@ -23,11 +21,11 @@ export function startServer(
       : join(app.getAppPath(), 'server', 'data')
 
     const child = utilityProcess.fork(serverPath, [], {
-        env: {
-            ...process.env,
-            ENDLOCK_DATA_DIR: dataDirectory
-        },
-        serviceName: 'Endlock Server'
+      env: {
+        ...process.env,
+        ENDLOCK_DATA_DIR: dataDirectory
+      },
+      serviceName: 'Endlock Server'
     })
     serverProcess = child
     let isReady = false

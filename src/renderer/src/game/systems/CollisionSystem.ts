@@ -10,22 +10,15 @@ export class CollisionSystem implements GameSystem {
   private contactCooldown = 0
   private readonly contactInterval = 0.5
 
-  private readonly projectileHits =
-    new WeakMap<Projectile, Set<number>>()
+  private readonly projectileHits = new WeakMap<Projectile, Set<number>>()
 
   update(context: GameContext, deltaTime: number): void {
-    this.contactCooldown = Math.max(
-      0,
-      this.contactCooldown - deltaTime
-    )
+    this.contactCooldown = Math.max(0, this.contactCooldown - deltaTime)
 
     this.resolveObstacleCollisions(context)
     this.resolveContactDamage(context)
 
-    if (
-      !context.world.player.active ||
-      context.world.status !== 'running'
-    ) {
+    if (!context.world.player.active || context.world.status !== 'running') {
       return
     }
 
@@ -72,9 +65,7 @@ export class CollisionSystem implements GameSystem {
   /**
    * Обрабатывает столкновения с препятствиями.
    */
-  private resolveObstacleCollisions(
-    context: GameContext
-  ): void {
+  private resolveObstacleCollisions(context: GameContext): void {
     const { player, enemies, obstacles } = context.world
 
     for (const obstacle of obstacles) {
@@ -96,18 +87,12 @@ export class CollisionSystem implements GameSystem {
     // После выталкивания возвращаем игрока в границы карты.
     player.position.x = Math.max(
       player.radius,
-      Math.min(
-        context.world.width - player.radius,
-        player.position.x
-      )
+      Math.min(context.world.width - player.radius, player.position.x)
     )
 
     player.position.y = Math.max(
       player.radius,
-      Math.min(
-        context.world.height - player.radius,
-        player.position.y
-      )
+      Math.min(context.world.height - player.radius, player.position.y)
     )
   }
 
@@ -122,16 +107,10 @@ export class CollisionSystem implements GameSystem {
     }
 
     for (const enemy of enemies) {
-      if (
-        enemy.active &&
-        this.intersects(player, enemy)
-      ) {
+      if (enemy.active && this.intersects(player, enemy)) {
         this.contactCooldown = this.contactInterval
 
-        context.damage.applyDamage(
-          player,
-          enemy.contactDamage
-        )
+        context.damage.applyDamage(player, enemy.contactDamage)
 
         return
       }
@@ -141,9 +120,7 @@ export class CollisionSystem implements GameSystem {
   /**
    * Обрабатывает попадания снарядов.
    */
-  private resolveProjectileCollisions(
-    context: GameContext
-  ): void {
+  private resolveProjectileCollisions(context: GameContext): void {
     const { player, enemies, projectiles } = context.world
 
     for (const projectile of projectiles) {
@@ -151,10 +128,7 @@ export class CollisionSystem implements GameSystem {
         continue
       }
 
-      const targets =
-        projectile.ownerType === 'player'
-          ? enemies
-          : [player]
+      const targets = projectile.ownerType === 'player' ? enemies : [player]
 
       let hits = this.projectileHits.get(projectile)
 
@@ -181,15 +155,9 @@ export class CollisionSystem implements GameSystem {
           projectile.active = false
         }
 
-        context.damage.applyDamage(
-          target,
-          projectile.damage
-        )
+        context.damage.applyDamage(target, projectile.damage)
 
-        if (
-          !context.world.player.active ||
-          context.world.status !== 'running'
-        ) {
+        if (!context.world.player.active || context.world.status !== 'running') {
           return
         }
 
@@ -203,10 +171,7 @@ export class CollisionSystem implements GameSystem {
   /**
    * Притягивает и подбирает сферы опыта и другие предметы.
    */
-  private resolvePickups(
-    context: GameContext,
-    deltaTime: number
-  ): void {
+  private resolvePickups(context: GameContext, deltaTime: number): void {
     const { player, pickups } = context.world
     const magnetRadius = player.stats.pickupRadius
     const collectRadius = player.radius + 6
@@ -241,10 +206,11 @@ export class CollisionSystem implements GameSystem {
             amount: pickup.value
           })
         } else if (pickup.pickupType === 'health') {
-          player.health = Math.min(
-            player.maxHealth,
-            player.health + pickup.value
-          )
+          player.health = Math.min(player.maxHealth, player.health + pickup.value)
+          context.events.emit({
+            type: 'health-picked-up',
+            amount: pickup.value
+          } as never)
         }
       }
     }

@@ -1,6 +1,5 @@
 import type { Upgrade } from './Upgrade'
 import type { Player } from '../entities/Player'
-import { AutoRangedWeapon } from '../weapons/starterWeapons'
 
 /**
  * Набор базовых улучшений для развития персонажа.
@@ -48,29 +47,15 @@ export const DEFAULT_UPGRADES: readonly Upgrade[] = [
   },
   {
     id: 'extra-dagger',
-    name: 'Дополнительный кинжал',
-    description: 'Добавляет метательный кинжал или повышает его уровень.',
+    name: 'Дополнительная атака',
+    description: 'Добавляет ещё одну атаку оружия.',
     apply(player: Player): void {
       const existing = player.weapons.find((w) => w.id === 'rogue-dagger')
+      player.stats.bonusAttacks += 1
       if (existing) {
         existing.level += 1
         return
       }
-
-      player.weapons.push(
-        new AutoRangedWeapon({
-          id: 'rogue-dagger',
-          name: 'Метательный кинжал',
-          baseCooldown: 0.55,
-          baseDamage: 1,
-          range: 300,
-          projectileSpeed: 540,
-          basePiercing: 1,
-          lifetime: 0.8,
-          radius: 6,
-          soundKey: 'rogue_attack'
-        })
-      )
     }
   }
 ]

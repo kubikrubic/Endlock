@@ -2,9 +2,7 @@ import { DatabaseSync } from 'node:sqlite'
 import { resolve } from 'node:path'
 import { DATA_DIRECTORY } from './config'
 
-export const db = new DatabaseSync(
-  resolve(DATA_DIRECTORY, 'endlock.db')
-)
+export const db = new DatabaseSync(resolve(DATA_DIRECTORY, 'endlock.db'))
 
 db.exec('PRAGMA foreign_keys = ON')
 

@@ -10,21 +10,9 @@ function closeWindow(): void {
 
 <template>
   <div class="window-controls">
-    <button
-      title="Свернуть"
-      aria-label="Свернуть окно"
-      @click="minimizeWindow"
-    >
-      −
-    </button>
+    <button title="Свернуть" aria-label="Свернуть окно" @click="minimizeWindow">−</button>
 
-    <button
-      title="Закрыть игру"
-      aria-label="Закрыть игру"
-      @click="closeWindow"
-    >
-      ×
-    </button>
+    <button title="Закрыть игру" aria-label="Закрыть игру" @click="closeWindow">×</button>
   </div>
 </template>
 

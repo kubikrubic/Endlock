@@ -4,6 +4,10 @@ import type { Enemy } from '../entities/Enemy'
 import type { DamageService } from './DamageService'
 import type { EventBus } from './EventBus'
 
+function isEnemyEntity(entity: LivingEntity): entity is Enemy {
+  return 'enemyType' in entity
+}
+
 /**
  * Стандартная реализация системы нанесения урона.
  */
@@ -19,12 +23,12 @@ export class DefaultDamageService implements DamageService {
       return
     }
 
+    const isEnemy = isEnemyEntity(target)
     let damage = amount
 
     // Учитываем защиту игрового персонажа.
-    if (target.type === 'player') {
+    if (!isEnemy) {
       const player = target as Player
-
       damage = Math.max(1, amount - player.stats.defense)
     }
 
@@ -39,10 +43,15 @@ export class DefaultDamageService implements DamageService {
       target.active = false
     }
 
-    if (target.type === 'player') {
+    if (!isEnemy) {
       this.events.emit({
         type: 'player-damaged',
         damage: actualDamage
+      })
+    } else {
+      this.events.emit({
+        type: 'enemy-damaged',
+        enemy: target
       })
     }
 
@@ -51,19 +60,17 @@ export class DefaultDamageService implements DamageService {
     }
 
     // Публикуем события, связанные с гибелью сущности.
-    if (target.type === 'player') {
+    if (!isEnemy) {
       this.events.emit({
         type: 'player-died'
       })
-    } else if (target.type === 'enemy') {
-      const enemy = target as Enemy
-
+    } else {
       this.events.emit({
         type: 'enemy-killed',
-        enemy
+        enemy: target
       })
 
-      if (enemy.isBoss) {
+      if (target.isBoss) {
         this.events.emit({
           type: 'boss-defeated'
         })

@@ -5,7 +5,9 @@ import { requireAuth } from '../middleware/requireAuth'
 export const leaderboardRouter = Router()
 
 leaderboardRouter.get('/', (_req, res) => {
-    const rows = db.prepare(`
+  const rows = db
+    .prepare(
+      `
         SELECT
             runs.id,
             users.username,
@@ -20,47 +22,45 @@ leaderboardRouter.get('/', (_req, res) => {
         INNER JOIN users ON runs.user_id = users.id
         ORDER BY runs.score DESC, runs.id ASC
         LIMIT 100
-    `).all()
+    `
+    )
+    .all()
 
-    res.json(rows.map(row => ({
-        ...row,
-        victory: row.victory === 1
-    })))
+  res.json(
+    rows.map((row) => ({
+      ...row,
+      victory: row.victory === 1
+    }))
+  )
 })
 
 leaderboardRouter.post('/', requireAuth, (req, res) => {
-    const {
-        locationId,
-        score,
-        heroLevel,
-        kills,
-        duration,
-        victory
-    } = req.body ?? {}
+  const { locationId, score, heroLevel, kills, duration, victory } = req.body ?? {}
 
-    if (
-        (locationId !== 'forest' &&
-            locationId !== 'dungeon') ||
-        !Number.isSafeInteger(score) ||
-        score < 0 ||
-        !Number.isSafeInteger(heroLevel) ||
-        heroLevel < 1 ||
-        !Number.isSafeInteger(kills) ||
-        kills < 0 ||
-        typeof duration !== 'number' ||
-        !Number.isFinite(duration) ||
-        duration < 0 ||
-        typeof victory !== 'boolean'
-    ) {
-        res.status(400).json({
-            message: 'Некорректные результаты игры'
-        })
-        return
-    }
+  if (
+    (locationId !== 'forest' && locationId !== 'dungeon') ||
+    !Number.isSafeInteger(score) ||
+    score < 0 ||
+    !Number.isSafeInteger(heroLevel) ||
+    heroLevel < 1 ||
+    !Number.isSafeInteger(kills) ||
+    kills < 0 ||
+    typeof duration !== 'number' ||
+    !Number.isFinite(duration) ||
+    duration < 0 ||
+    typeof victory !== 'boolean'
+  ) {
+    res.status(400).json({
+      message: 'Некорректные результаты игры'
+    })
+    return
+  }
 
-    const userId = res.locals.userId
+  const userId = res.locals.userId
 
-    const result = db.prepare(`
+  const result = db
+    .prepare(
+      `
         INSERT INTO runs (
             user_id,
             location,
@@ -71,18 +71,12 @@ leaderboardRouter.post('/', requireAuth, (req, res) => {
             victory
         )
         VALUES (?, ?, ?, ?, ?, ?, ?)
-    `).run(
-        userId,
-        locationId,
-        score,
-        heroLevel,
-        kills,
-        duration,
-        victory ? 1 : 0
+    `
     )
+    .run(userId, locationId, score, heroLevel, kills, duration, victory ? 1 : 0)
 
-    res.status(201).json({
-        id: Number(result.lastInsertRowid),
-        message: 'Результат успешно сохранён'
-    })
+  res.status(201).json({
+    id: Number(result.lastInsertRowid),
+    message: 'Результат успешно сохранён'
+  })
 })

@@ -1,9 +1,9 @@
 export type Screen =
   | 'menu'
-  | 'login'
-  | 'register'
+  | 'character-select'
   | 'level-select'
   | 'game'
-  | 'pause'
   | 'results'
+  | 'login'
+  | 'register'
   | 'leaderboard'

@@ -62,7 +62,7 @@ export const ENEMY_DEFINITIONS: Record<string, EnemyDefinition> = {
   snake: {
     id: 'snake',
     name: 'Змей',
-    radius: 28,
+    radius: 18,
     maxHealth: 8,
     moveSpeed: 140,
     contactDamage: 4,
@@ -74,7 +74,7 @@ export const ENEMY_DEFINITIONS: Record<string, EnemyDefinition> = {
   slime: {
     id: 'slime',
     name: 'Слизень',
-    radius: 25,
+    radius: 15,
     maxHealth: 14,
     moveSpeed: 90,
     contactDamage: 5,

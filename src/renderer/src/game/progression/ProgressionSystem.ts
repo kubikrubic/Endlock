@@ -5,7 +5,7 @@ import type { Upgrade } from './Upgrade'
 import { DEFAULT_UPGRADES } from './upgrades'
 
 /**
- * Управляет начислением очков, сфер опыта и повышением уровня игрока.
+ * Управляет начислением очков, сфер опыта, редким лечением и повышением уровня игрока.
  */
 export class ProgressionSystem implements GameSystem {
   private unsubscribe: (() => void) | null = null
@@ -13,6 +13,7 @@ export class ProgressionSystem implements GameSystem {
   constructor(private readonly upgradePool: readonly Upgrade[] = DEFAULT_UPGRADES) {}
 
   update(context: GameContext, _deltaTime: number): void {
+    void _deltaTime
     if (this.unsubscribe === null) {
       this.unsubscribe = context.events.subscribe((event) => {
         if (event.type === 'enemy-killed') {
@@ -20,7 +21,21 @@ export class ProgressionSystem implements GameSystem {
           const xpValue = event.enemy.isBoss ? 100 : 25
 
           context.world.score += scoreGain
-          this.spawnExperiencePickup(context, event.enemy.position.x, event.enemy.position.y, xpValue)
+          this.spawnExperiencePickup(
+            context,
+            event.enemy.position.x,
+            event.enemy.position.y,
+            xpValue
+          )
+
+          if (!event.enemy.isBoss && Math.random() < 0.12) {
+            this.spawnHealthPickup(
+              context,
+              event.enemy.position.x + 10,
+              event.enemy.position.y + 6,
+              15
+            )
+          }
         } else if (event.type === 'boss-defeated') {
           context.world.score += 250
         } else if (event.type === 'experience-gained') {
@@ -35,12 +50,7 @@ export class ProgressionSystem implements GameSystem {
     this.unsubscribe = null
   }
 
-  private spawnExperiencePickup(
-    context: GameContext,
-    x: number,
-    y: number,
-    value: number
-  ): void {
+  private spawnExperiencePickup(context: GameContext, x: number, y: number, value: number): void {
     const pickup: Pickup = {
       id: context.createEntityId(),
       type: 'pickup',
@@ -50,6 +60,20 @@ export class ProgressionSystem implements GameSystem {
       radius: 8,
       active: true
     }
+
+    context.world.pickups.push(pickup)
+  }
+
+  private spawnHealthPickup(context: GameContext, x: number, y: number, value: number): void {
+    const pickup = {
+      id: context.createEntityId(),
+      type: 'pickup',
+      pickupType: 'health',
+      value,
+      position: { x, y },
+      radius: 8,
+      active: true
+    } as Pickup
 
     context.world.pickups.push(pickup)
   }
