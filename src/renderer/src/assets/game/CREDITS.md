@@ -12,3 +12,7 @@ CC BY 3.0: https://creativecommons.org/licenses/by/3.0/
 
 Файлы `environment/trees.png` и `environment/dungeon-columns.png`:
 источник и лицензия требуют уточнения у автора проекта.
+
+Файл `projectiles/fire-projectile.png`: источник и лицензия: уточнить у автора проекта.
+
+Файл `projectiles/boulder.png`: источник и лицензия: уточнить у автора проекта.

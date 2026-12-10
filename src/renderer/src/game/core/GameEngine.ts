@@ -26,6 +26,7 @@ import { BossBehaviorSystem } from '../systems/BossBehaviorSystem'
 import { EnemySeparationSystem } from '../systems/EnemySeparationSystem'
 
 import { CollisionSystem } from '../systems/CollisionSystem'
+import { DeathEffectSystem } from '../systems/DeathEffectSystem'
 import { ProjectileLifetimeSystem } from '../systems/ProjectileLifetimeSystem'
 import { CleanupSystem } from '../systems/CleanupSystem'
 
@@ -143,6 +144,7 @@ export class GameEngine implements GameSession {
       new EnemySeparationSystem(),
       new ProjectileLifetimeSystem(),
       new CollisionSystem(),
+      new DeathEffectSystem(),
       new CleanupSystem()
     )
 
@@ -447,3 +449,4 @@ export class GameEngine implements GameSession {
     return getLevelConfig(levelId)
   }
 }
+
