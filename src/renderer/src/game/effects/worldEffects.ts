@@ -30,18 +30,34 @@ export interface Debris {
   lifetime: number
 }
 
+export interface DeathEffect {
+  id: number
+  x: number
+  y: number
+  radius: number
+  spriteKey: string
+  direction: 'left' | 'right'
+  startTime: number
+  duration: number
+  holdTime: number
+  fadeTime: number
+}
+
 export interface WorldEffects {
   groundZones: GroundZone[]
   shockwaves: Shockwave[]
   debris: Debris[]
+  deaths: DeathEffect[]
 }
+
+const MAX_DEATH_EFFECTS = 120
 
 const worldEffects = new WeakMap<GameWorld, WorldEffects>()
 
 export function getWorldEffects(world: GameWorld): WorldEffects {
   let effects = worldEffects.get(world)
   if (!effects) {
-    effects = { groundZones: [], shockwaves: [], debris: [] }
+    effects = { groundZones: [], shockwaves: [], debris: [], deaths: [] }
     worldEffects.set(world, effects)
   }
   return effects
@@ -89,6 +105,14 @@ export function addDebris(world: GameWorld, debris: Debris): void {
   getWorldEffects(world).debris.push(debris)
 }
 
+export function addDeathEffect(world: GameWorld, effect: DeathEffect): void {
+  const deaths = getWorldEffects(world).deaths
+  deaths.push(effect)
+  if (deaths.length > MAX_DEATH_EFFECTS) {
+    deaths.splice(0, deaths.length - MAX_DEATH_EFFECTS)
+  }
+}
+
 export function pruneExpiredEffects(world: GameWorld, time: number): void {
   const effects = getWorldEffects(world)
   effects.groundZones = effects.groundZones.filter((zone) => time < zone.impactTime + 0.25)
@@ -96,4 +120,7 @@ export function pruneExpiredEffects(world: GameWorld, time: number): void {
     (shockwave) => time < shockwave.startTime + shockwave.duration
   )
   effects.debris = effects.debris.filter((debris) => time < debris.startTime + debris.lifetime)
+  effects.deaths = effects.deaths.filter(
+    (death) => time < death.startTime + death.duration + death.holdTime + death.fadeTime
+  )
 }

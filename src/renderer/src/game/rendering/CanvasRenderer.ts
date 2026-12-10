@@ -10,6 +10,7 @@ import { drawSprite } from './drawSprite'
 import { PLAYER_SPRITE_KEY, SPRITE_SHEETS } from './spriteSheets'
 import { getEnemyAttack } from '../systems/enemyAttackState'
 import { drawDebris, drawGroundEffects } from './drawEffects'
+import { getWorldEffects } from '../effects/worldEffects'
 import type { LevelTheme } from '../levels/obstacleVariants'
 import { pickObstacleVariant } from '../levels/obstacleVariants'
 import { OBSTACLE_SPRITES, drawObstacleSprite } from './obstacleSprites'
@@ -119,6 +120,8 @@ getViewport(world: GameWorld): Viewport {
       (position) => this.camera.worldToScreen(position)
     )
 
+    this.drawDeathEffects(world)
+
     for (const enemy of world.enemies) {
       this.drawEnemy(enemy, world)
     }
@@ -139,6 +142,44 @@ getViewport(world: GameWorld): Viewport {
     )
 
     this.drawPlayer(world)
+  }
+
+  private drawDeathEffects(world: GameWorld): void {
+    for (const effect of getWorldEffects(world).deaths) {
+      const image = this.spriteLibrary.get(effect.spriteKey)
+      const config = SPRITE_SHEETS[effect.spriteKey]
+      if (!image || !config) {
+        continue
+      }
+
+      const elapsed = world.elapsedTime - effect.startTime
+      const progress = Math.max(0, Math.min(1, elapsed / effect.duration))
+      const fadeStart = effect.duration + effect.holdTime
+      const alpha =
+        elapsed < fadeStart
+          ? 1
+          : Math.max(0, 1 - (elapsed - fadeStart) / effect.fadeTime)
+      const position = this.camera.worldToScreen({ x: effect.x, y: effect.y })
+
+      this.context.globalAlpha = alpha
+      try {
+        drawSprite(
+          this.context,
+          image,
+          config,
+          position,
+          { id: effect.id, radius: effect.radius },
+          world.elapsedTime,
+          'death',
+          effect.direction,
+          this.canvas.width,
+          this.canvas.height,
+          progress
+        )
+      } finally {
+        this.context.globalAlpha = 1
+      }
+    }
   }
 
   private resize(): void {
