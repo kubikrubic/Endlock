@@ -7,7 +7,7 @@ const FRAME_PADDING = 1
 
 const paddedFrames = new WeakMap<HTMLImageElement, Map<string, HTMLCanvasElement>>()
 
-export type SpriteAnimation = 'idle' | 'move' | 'attack' | 'death'
+export type SpriteAnimation = 'idle' | 'move' | 'attack' | 'death' | 'special'
 
 export function getPaddedFrame(
   image: HTMLImageElement,
@@ -69,8 +69,12 @@ export function drawSprite(
   progress?: number
 ): void {
   const animationConfig = config.animations[animation]
+  if (!animationConfig) {
+    throw new Error(`Анимация "${animation}" отсутствует в конфигурации спрайта`)
+  }
   const frame =
-    (animation === 'attack' || animation === 'death') && progress !== undefined
+    (animation === 'attack' || animation === 'death' || animation === 'special') &&
+    progress !== undefined
       ? Math.max(
           0,
           Math.min(animationConfig.frames - 1, Math.floor(progress * animationConfig.frames))
