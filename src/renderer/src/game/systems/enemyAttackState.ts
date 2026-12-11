@@ -3,6 +3,7 @@ import type { Enemy } from '../entities/Enemy'
 interface EnemyAttack {
   startTime: number
   duration: number
+  animation: 'attack' | 'special'
 }
 
 export interface EnemyAttackProgress extends EnemyAttack {
@@ -11,8 +12,13 @@ export interface EnemyAttackProgress extends EnemyAttack {
 
 const enemyAttacks = new WeakMap<Enemy, EnemyAttack>()
 
-export function markEnemyAttack(enemy: Enemy, startTime: number, duration: number): void {
-  enemyAttacks.set(enemy, { startTime, duration })
+export function markEnemyAttack(
+  enemy: Enemy,
+  startTime: number,
+  duration: number,
+  animation: 'attack' | 'special' = 'attack'
+): void {
+  enemyAttacks.set(enemy, { startTime, duration, animation })
 }
 
 export function getEnemyAttack(enemy: Enemy, time: number): EnemyAttackProgress | null {

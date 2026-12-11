@@ -1,6 +1,6 @@
 import type { EnemyDefinition } from './EnemyDefinition'
 import type { RangedAttackConfig } from './RangedAttackConfig'
-import type { BossAttackConfig } from './BossAttackConfig'
+import type { BossConfig, BossPhaseConfig } from './BossAttackConfig'
 
 // TODO: баланс — все числовые параметры стартовых противников собраны здесь.
 const RANGED_ATTACK_CONFIGS: Record<'archer' | 'mage', RangedAttackConfig> = {
@@ -26,35 +26,151 @@ const RANGED_ATTACK_CONFIGS: Record<'archer' | 'mage', RangedAttackConfig> = {
   }
 }
 
-// TODO: баланс — параметры круговых атак боссов собраны здесь.
-const BOSS_ATTACK_CONFIGS: Record<'minotaur' | 'catacomb-lord', BossAttackConfig> = {
+// TODO: баланс — параметры атак и фаз боссов собраны здесь.
+const BOSS_PHASE_CONFIGS: Record<'minotaur' | 'catacomb-lord', BossPhaseConfig> = {
   minotaur: {
-    triggerRange: 150,
-    zoneRadius: 150,
-    attackDuration: 1.5,
-    impactFraction: 0.6,
-    cooldown: 3,
-    damage: 30,
-    zoneColor: '#ef4444',
-    debrisColors: ['#8b6b4a', '#6f5538', '#a8a29e', '#78716c'],
-    debrisCount: 18,
-    debrisSpeedMin: 120,
-    debrisSpeedMax: 260,
-    debrisLifetime: 0.7
+    healthThreshold: 0.5,
+    transitionDuration: 1.2,
+    speedMultiplier: 1.3,
+    intervalMultiplier: 0.65,
+    telegraphMultiplier: 0.8,
+    zoneRadiusMultiplier: 1.15,
+    auraColor: '#ef4444',
+    transitionDebrisCount: 28
   },
   'catacomb-lord': {
-    triggerRange: 200,
-    zoneRadius: 190,
-    attackDuration: 1.6,
-    impactFraction: 0.45,
-    cooldown: 3.5,
-    damage: 40,
-    zoneColor: '#2dd4bf',
+    healthThreshold: 0.5,
+    transitionDuration: 1.2,
+    speedMultiplier: 1.3,
+    intervalMultiplier: 0.65,
+    telegraphMultiplier: 0.8,
+    zoneRadiusMultiplier: 1.15,
+    auraColor: '#2dd4bf',
+    transitionDebrisCount: 28
+  }
+}
+
+const BOSS_CONFIGS: Record<'minotaur' | 'catacomb-lord', BossConfig> = {
+  minotaur: {
+    debrisColors: ['#8b6b4a', '#6f5538', '#a8a29e', '#78716c'],
+    attackInterval: 2.4,
+    phase2: BOSS_PHASE_CONFIGS.minotaur,
+    attacks: [
+      {
+        id: 'slam',
+        kind: 'slam',
+        minPhase: 1,
+        weight: 3,
+        cooldown: 3,
+        minRange: 0,
+        maxRange: 150,
+        attackDuration: 1.5,
+        impactFraction: 0.6,
+        zoneRadius: 150,
+        damage: 30,
+        zoneColor: '#ef4444',
+        debrisCount: 18,
+        debrisSpeedMin: 120,
+        debrisSpeedMax: 260,
+        debrisLifetime: 0.7
+      },
+      {
+        id: 'boulder',
+        kind: 'boulder',
+        minPhase: 1,
+        weight: 2,
+        cooldown: 4,
+        minRange: 180,
+        maxRange: 520,
+        attackDuration: 1.3,
+        releaseFraction: 0.55,
+        projectileSpeed: 370,
+        projectileRadius: 20,
+        projectileDamage: 22,
+        projectileLifetime: 3.2,
+        color: '#78716c'
+      },
+      {
+        id: 'charge',
+        kind: 'charge',
+        minPhase: 2,
+        weight: 3,
+        cooldown: 5,
+        minRange: 220,
+        maxRange: 650,
+        telegraphDuration: 0.9,
+        chargeSpeed: 560,
+        chargeDistance: 480,
+        damage: 35,
+        stunDuration: 1.6,
+        laneWidth: 96,
+        laneColor: '#ef4444'
+      }
+    ]
+  },
+  'catacomb-lord': {
     debrisColors: ['#30c0a0', '#5eead4', '#2dd4bf', '#188068'],
-    debrisCount: 22,
-    debrisSpeedMin: 120,
-    debrisSpeedMax: 260,
-    debrisLifetime: 0.7
+    attackInterval: 2.6,
+    phase2: BOSS_PHASE_CONFIGS['catacomb-lord'],
+    attacks: [
+      {
+        id: 'slam',
+        kind: 'slam',
+        minPhase: 1,
+        weight: 3,
+        cooldown: 3.5,
+        minRange: 0,
+        maxRange: 190,
+        attackDuration: 1.6,
+        impactFraction: 0.45,
+        zoneRadius: 190,
+        damage: 40,
+        zoneColor: '#2dd4bf',
+        debrisCount: 22,
+        debrisSpeedMin: 120,
+        debrisSpeedMax: 260,
+        debrisLifetime: 0.7
+      },
+      {
+        id: 'fan',
+        kind: 'fan',
+        minPhase: 1,
+        weight: 2,
+        cooldown: 4,
+        minRange: 160,
+        maxRange: 600,
+        attackDuration: 1.4,
+        releaseFraction: 0.45,
+        volleys: 2,
+        volleysPhase2: 3,
+        volleyInterval: 0.45,
+        count: 5,
+        countPhase2: 7,
+        spreadDegrees: 50,
+        projectileSpeed: 300,
+        projectileRadius: 9,
+        projectileDamage: 14,
+        projectileLifetime: 2.5,
+        color: '#30c0a0'
+      },
+      {
+        id: 'summon',
+        kind: 'summon',
+        minPhase: 2,
+        weight: 3,
+        cooldown: 9,
+        minRange: 0,
+        maxRange: 700,
+        attackDuration: 1.6,
+        runeDelay: 1,
+        enemyType: 'armored-skeleton',
+        count: 4,
+        countPhase2Multiplier: 1.5,
+        ringRadius: 170,
+        maxAlive: 8,
+        color: '#2dd4bf'
+      }
+    ]
   }
 }
 
@@ -119,7 +235,7 @@ export const ENEMY_DEFINITIONS: Record<string, EnemyDefinition> = {
     isBoss: true,
     behavior: 'boss',
     spriteKey: 'minotaur',
-    bossAttack: BOSS_ATTACK_CONFIGS.minotaur
+    boss: BOSS_CONFIGS.minotaur
   },
   'armored-skeleton': {
     id: 'armored-skeleton',
@@ -157,7 +273,7 @@ export const ENEMY_DEFINITIONS: Record<string, EnemyDefinition> = {
     isBoss: true,
     behavior: 'boss',
     spriteKey: 'catacomb-lord',
-    bossAttack: BOSS_ATTACK_CONFIGS['catacomb-lord']
+    boss: BOSS_CONFIGS['catacomb-lord']
   }
 }
 
