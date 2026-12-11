@@ -9,7 +9,7 @@ import { Camera } from './Camera'
 import { getEnemyDefinition } from '../levels/enemyDefinitions'
 import { GAME_SPRITE_URLS } from '../../assets/game/manifest'
 import { SpriteLibrary } from './SpriteLibrary'
-import { drawSprite, getPaddedFrame } from './drawSprite'
+import { drawSprite } from './drawSprite'
 import { PLAYER_SPRITE_KEY, SPRITE_SHEETS } from './spriteSheets'
 import { getEnemyAttack } from '../systems/enemyAttackState'
 //import { getProjectileStyle } from '../effects/projectileStyle'
@@ -70,8 +70,6 @@ export class CanvasRenderer {
   private readonly spriteLibrary: SpriteLibrary
   private readonly enemySpriteKeys = new Map<string, string | null>()
   private readonly fallbackImages = new Map<string, HTMLImageElement | null>()
-  private floorPattern: CanvasPattern | null = null
-  private floorPatternSource: HTMLImageElement | CanvasImageSource | null = null
   private readonly obstacleVariantIds = new Map<number, string>()
   private obstacleDrawOrder: Entity[] | null = null
   private obstacleDrawSource: Entity[] | null = null
@@ -350,9 +348,6 @@ export class CanvasRenderer {
     this.fallbackImages.set(fallbackUrl, null)
     image.onload = () => {
       this.fallbackImages.set(fallbackUrl, image)
-      if (this.floorPatternSource === image) {
-        this.floorPattern = null
-      }
     }
     image.onerror = () => {
       this.fallbackImages.set(fallbackUrl, null)

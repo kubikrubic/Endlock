@@ -49,7 +49,7 @@ export class GameEngine implements GameSession {
 
   private pendingTransition: PendingTransition | null = null
 
-  private pendingUpgrades: Upgrade[] = []
+  private pendingUpgrades: Upgrade[][] = []
 
   private readonly events = new GameEventBus()
   private readonly idGenerator = new EntityIdGenerator()
@@ -123,8 +123,10 @@ export class GameEngine implements GameSession {
     this.spawner = new WaveSpawnerSystem(level)
     this.spawner.reset()
 
+    // Освобождаем ресурсы предыдущих игровых систем.
+    this.disposeSystems()
+
     // Регистрируем системы в порядке их выполнения.
-    this.systems.length = 0
 
     this.systems.push(
       this.spawner,
@@ -135,10 +137,10 @@ export class GameEngine implements GameSession {
       new MovementSystem(this.input),
       new ProjectileLifetimeSystem(),
       new CollisionSystem(),
-      new CleanupSystem(),
       new WeaponSystem(),
       new ProgressionSystem(),
-      new DeathEffectSystem()
+      new DeathEffectSystem(),
+      new CleanupSystem()
     )
 
     this.snapshotTimer = 0
@@ -181,14 +183,23 @@ export class GameEngine implements GameSession {
   }
 
   /**
-   * Применяет выбранное улучшение и продолжает игру.
+   * Применяет выбранное улучшение.
+   * Продолжает игру после обработки всех ожидающих улучшений.
    */
   selectUpgrade(upgradeId: string): void {
     if (this.world?.status !== 'level-up') {
       return
     }
 
-    const upgrade = this.pendingUpgrades.find((item) => item.id === upgradeId)
+    const currentUpgrades = this.pendingUpgrades[0]
+
+    if (currentUpgrades === undefined) {
+      return
+    }
+
+    const upgrade = currentUpgrades.find(
+      (item) => item.id === upgradeId
+    )
 
     if (upgrade === undefined) {
       return
@@ -196,7 +207,13 @@ export class GameEngine implements GameSession {
 
     upgrade.apply(this.world.player)
 
-    this.pendingUpgrades = []
+    this.pendingUpgrades.shift()
+
+    if (this.pendingUpgrades.length > 0) {
+      this.publishSnapshot()
+      return
+    }
+
     this.world.status = 'running'
 
     this.input.clear()
@@ -219,7 +236,7 @@ export class GameEngine implements GameSession {
 
     this.spawner?.reset()
     this.spawner = null
-    this.systems.length = 0
+    this.disposeSystems()
 
     this.world = null
     this.context = null
@@ -239,7 +256,11 @@ export class GameEngine implements GameSession {
   }
 
   getSnapshot(): GameSnapshot {
-    return createGameSnapshot(this.world, this.levelId, this.pendingUpgrades)
+    return createGameSnapshot(
+      this.world,
+      this.levelId,
+      this.pendingUpgrades[0] ?? []
+    )
   }
 
   subscribe(listener: GameSnapshotListener): () => void {
@@ -268,9 +289,18 @@ export class GameEngine implements GameSession {
     this.stop()
     this.events.clear()
 
-    this.systems.length = 0
-
     this.input.dispose()
+  }
+
+  /**
+   * Освобождает ресурсы игровых систем и очищает их список.
+   */
+  private disposeSystems(): void {
+    for (const system of this.systems) {
+      system.dispose?.()
+    }
+
+    this.systems.length = 0
   }
 
   /**
@@ -339,7 +369,6 @@ export class GameEngine implements GameSession {
 
       case 'player-died':
         this.sound.playSfx('slayed')
-        this.sound.playMusic('final')
         this.requestTransition('defeat')
         break
       case 'enemy-damaged':
@@ -347,7 +376,6 @@ export class GameEngine implements GameSession {
         break
       case 'boss-defeated':
         this.sound.playSfx('score')
-        this.sound.playMusic('final')
         this.requestTransition('victory')
         break
       case 'level-up':
@@ -356,19 +384,19 @@ export class GameEngine implements GameSession {
           break
         }
 
-        this.pendingUpgrades = [...event.upgrades]
+        this.pendingUpgrades.push([...event.upgrades])
         this.requestTransition('level-up')
         break
 
-      default: {
-        const customEvent = event as { type: string; soundKey?: string }
-        if (customEvent.type === 'weapon-fired' && customEvent.soundKey) {
-          this.sound.playSfx(customEvent.soundKey)
-        } else if (customEvent.type === 'health-picked-up') {
-          this.sound.playSfx('healing')
+      case 'weapon-fired':
+        if (event.soundKey) {
+          this.sound.playSfx(event.soundKey)
         }
         break
-      }
+
+      case 'health-picked-up':
+        this.sound.playSfx('healing')
+        break
     }
   }
   /**

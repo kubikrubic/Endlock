@@ -13,7 +13,10 @@ export class CollisionSystem implements GameSystem {
   private readonly projectileHits = new WeakMap<Projectile, Set<number>>()
 
   update(context: GameContext, deltaTime: number): void {
-    this.contactCooldown = Math.max(0, this.contactCooldown - deltaTime)
+    this.contactCooldown = Math.max(
+      0,
+      this.contactCooldown - deltaTime
+    )
 
     this.resolveObstacleCollisions(context)
     this.resolveContactDamage(context)
@@ -23,6 +26,12 @@ export class CollisionSystem implements GameSystem {
     }
 
     this.resolveProjectileCollisions(context)
+
+    // Прекращаем обработку столкновений после гибели игрока.
+    if (!context.world.player.active || context.world.status !== 'running') {
+      return
+    }
+
     this.resolvePickups(context, deltaTime)
   }
 
@@ -210,7 +219,7 @@ export class CollisionSystem implements GameSystem {
           context.events.emit({
             type: 'health-picked-up',
             amount: pickup.value
-          } as never)
+          })
         }
       }
     }
