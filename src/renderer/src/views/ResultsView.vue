@@ -1,11 +1,26 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted, onBeforeUnmount } from 'vue'
+
+import { SoundManager } from '../game/audio/SoundManager'
+
 import { useNavigationStore } from '../stores/navigation'
 import { useSessionStore } from '../stores/session'
 import { formatDuration } from '../utils/formatDuration'
 
 const navigation = useNavigationStore()
 const session = useSessionStore()
+
+const sound = new SoundManager()
+
+onMounted(() => {
+  if (session.finalSnapshot) {
+    sound.playMusic('final')
+  }
+})
+
+onBeforeUnmount(() => {
+  sound.dispose()
+})
 
 const result = computed(() => session.finalSnapshot)
 

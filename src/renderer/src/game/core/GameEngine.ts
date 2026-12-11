@@ -369,7 +369,6 @@ export class GameEngine implements GameSession {
 
       case 'player-died':
         this.sound.playSfx('slayed')
-        this.sound.playMusic('final')
         this.requestTransition('defeat')
         break
       case 'enemy-damaged':
@@ -377,7 +376,6 @@ export class GameEngine implements GameSession {
         break
       case 'boss-defeated':
         this.sound.playSfx('score')
-        this.sound.playMusic('final')
         this.requestTransition('victory')
         break
       case 'level-up':
