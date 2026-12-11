@@ -49,7 +49,7 @@ export class GameEngine implements GameSession {
 
   private pendingTransition: PendingTransition | null = null
 
-  private pendingUpgrades: Upgrade[] = []
+  private pendingUpgrades: Upgrade[][] = []
 
   private readonly events = new GameEventBus()
   private readonly idGenerator = new EntityIdGenerator()
@@ -181,14 +181,23 @@ export class GameEngine implements GameSession {
   }
 
   /**
-   * Применяет выбранное улучшение и продолжает игру.
+   * Применяет выбранное улучшение.
+   * Продолжает игру после обработки всех ожидающих улучшений.
    */
   selectUpgrade(upgradeId: string): void {
     if (this.world?.status !== 'level-up') {
       return
     }
 
-    const upgrade = this.pendingUpgrades.find((item) => item.id === upgradeId)
+    const currentUpgrades = this.pendingUpgrades[0]
+
+    if (currentUpgrades === undefined) {
+      return
+    }
+
+    const upgrade = currentUpgrades.find(
+      (item) => item.id === upgradeId
+    )
 
     if (upgrade === undefined) {
       return
@@ -196,7 +205,13 @@ export class GameEngine implements GameSession {
 
     upgrade.apply(this.world.player)
 
-    this.pendingUpgrades = []
+    this.pendingUpgrades.shift()
+
+    if (this.pendingUpgrades.length > 0) {
+      this.publishSnapshot()
+      return
+    }
+
     this.world.status = 'running'
 
     this.input.clear()
@@ -239,7 +254,11 @@ export class GameEngine implements GameSession {
   }
 
   getSnapshot(): GameSnapshot {
-    return createGameSnapshot(this.world, this.levelId, this.pendingUpgrades)
+    return createGameSnapshot(
+      this.world,
+      this.levelId,
+      this.pendingUpgrades[0] ?? []
+    )
   }
 
   subscribe(listener: GameSnapshotListener): () => void {
@@ -356,7 +375,7 @@ export class GameEngine implements GameSession {
           break
         }
 
-        this.pendingUpgrades = [...event.upgrades]
+        this.pendingUpgrades.push([...event.upgrades])
         this.requestTransition('level-up')
         break
 
