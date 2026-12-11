@@ -137,10 +137,10 @@ export class GameEngine implements GameSession {
       new MovementSystem(this.input),
       new ProjectileLifetimeSystem(),
       new CollisionSystem(),
-      new CleanupSystem(),
       new WeaponSystem(),
       new ProgressionSystem(),
-      new DeathEffectSystem()
+      new DeathEffectSystem(),
+      new CleanupSystem()
     )
 
     this.snapshotTimer = 0
