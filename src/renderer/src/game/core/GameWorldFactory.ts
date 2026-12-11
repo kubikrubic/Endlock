@@ -2,17 +2,16 @@ import type { Player } from '../entities/Player'
 import type { LevelConfig } from '../levels/LevelConfig'
 import type { GameWorld } from './GameWorld'
 import type { EntityIdGenerator } from './EntityIdGenerator'
+import { CHARACTER_STARTER_WEAPONS } from '../weapons/starterWeapons'
 
 /**
  * Создаёт начальное состояние игрового мира.
  */
 export class GameWorldFactory {
-  constructor(
-    private readonly idGenerator: EntityIdGenerator
-  ) {}
+  constructor(private readonly idGenerator: EntityIdGenerator) {}
 
-  create(level: LevelConfig): GameWorld {
-    const player = this.createPlayer(level)
+  create(level: LevelConfig, characterId = 'ranger_1'): GameWorld {
+    const player = this.createPlayer(level, characterId)
 
     return {
       player,
@@ -25,6 +24,9 @@ export class GameWorldFactory {
       width: level.width,
       height: level.height,
 
+      theme: level.theme,
+      visual: level.visual,
+
       elapsedTime: 0,
       status: 'idle',
 
@@ -34,12 +36,21 @@ export class GameWorldFactory {
   }
 
   /**
-   * Создаёт персонажа с начальными характеристиками.
+   * Создаёт персонажа с начальными характеристиками и стартовым оружием.
    */
-  private createPlayer(level: LevelConfig): Player {
+  private createPlayer(level: LevelConfig, characterId: string): Player {
+    const createStarterWeapon =
+      CHARACTER_STARTER_WEAPONS[characterId] ?? CHARACTER_STARTER_WEAPONS.ranger_1
+
+    const initialWeapons = createStarterWeapon ? [createStarterWeapon()] : []
+
     return {
       id: this.idGenerator.generate(),
       type: 'player',
+
+      // Сохраняем выбранный класс на игроке для отрисовки нужного спрайта
+      characterId,
+      spriteKey: characterId,
 
       position: { ...level.playerSpawn },
       velocity: { x: 0, y: 0 },
@@ -55,14 +66,15 @@ export class GameWorldFactory {
         damageMultiplier: 1,
         attackSpeedMultiplier: 1,
         defense: 0,
-        pickupRadius: 60
+        pickupRadius: 60,
+        bonusAttacks: 0
       },
 
-      weapons: [],
+      weapons: initialWeapons,
 
       level: 1,
       experience: 0,
       experienceToNextLevel: 10
-    }
+    } as Player
   }
 }

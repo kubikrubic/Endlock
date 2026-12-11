@@ -32,7 +32,36 @@ export class MovementSystem implements GameSystem {
         Math.min(world.height - player.radius, player.position.y)
       )
     }
+    // Ограничиваем перемещение границами мира.
+    player.position.x = Math.max(
+      player.radius,
+      Math.min(world.width - player.radius, player.position.x)
+    )
 
+    player.position.y = Math.max(
+      player.radius,
+      Math.min(world.height - player.radius, player.position.y)
+    )
+
+    for (const obstacle of world.obstacles) {
+      if (!obstacle.active) {
+        continue
+      }
+
+      const dx = player.position.x - obstacle.position.x
+      const dy = player.position.y - obstacle.position.y
+      const minDist = player.radius + obstacle.radius
+      const dist = Math.hypot(dx, dy)
+
+      if (dist < minDist) {
+        const nx = dist > 0.0001 ? dx / dist : 0
+        const ny = dist > 0.0001 ? dy / dist : 1
+        const overlap = minDist - dist
+
+        player.position.x += nx * overlap
+        player.position.y += ny * overlap
+      }
+    }
     for (const enemy of world.enemies) {
       if (enemy.active) {
         this.move(enemy, deltaTime)

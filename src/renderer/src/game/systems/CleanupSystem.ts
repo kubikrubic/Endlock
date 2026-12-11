@@ -17,9 +17,7 @@ export class CleanupSystem implements GameSystem {
   /**
    * Удаляет неактивные элементы без создания нового массива.
    */
-  private removeInactive<T extends Entity>(
-    entities: T[]
-  ): void {
+  private removeInactive<T extends Entity>(entities: T[]): void {
     let writeIndex = 0
 
     for (const entity of entities) {

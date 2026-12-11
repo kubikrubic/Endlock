@@ -4,7 +4,6 @@ import { join } from 'path'
 import { electronApp, optimizer, is } from '@electron-toolkit/utils'
 import icon from '../../resources/icon.png?asset'
 
-
 const gotTheLock = app.requestSingleInstanceLock()
 
 if (!gotTheLock) {
@@ -23,7 +22,7 @@ function createWindow(): void {
     frame: false,
     show: false,
     autoHideMenuBar: true,
-    icon,
+    ...(process.platform === 'linux' ? { icon } : {}),
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       sandbox: false
@@ -92,18 +91,13 @@ if (gotTheLock) {
         dialog.showErrorBox(
           'Ошибка сервера Endlock',
           `Сервер неожиданно завершил работу (код ${code}). ` +
-          'Для восстановления сетевых функций перезапустите игру.'
+            'Для восстановления сетевых функций перезапустите игру.'
         )
       })
     } catch (error) {
-      const message = error instanceof Error
-        ? error.message
-        : String(error)
+      const message = error instanceof Error ? error.message : String(error)
 
-      dialog.showErrorBox(
-        'Ошибка запуска Endlock',
-        message
-      )
+      dialog.showErrorBox('Ошибка запуска Endlock', message)
 
       app.quit()
       return

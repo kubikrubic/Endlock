@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import {ref, computed, watch } from "vue"
+import { ref, computed, watch } from 'vue'
 import { useNavigationStore } from '../stores/navigation'
 import { useAuthStore } from '../stores/auth'
 import { login, register } from '../services/api'
@@ -13,62 +13,56 @@ const confirmPassword = ref('')
 const error = ref('')
 const loading = ref(false)
 
-const isRegister = computed(
-  () => navigation.currentScreen === 'register'
-)
+const isRegister = computed(() => navigation.currentScreen === 'register')
 
 watch(isRegister, () => {
-    password.value = ''
-    confirmPassword.value = ''
-    error.value = ''
+  password.value = ''
+  confirmPassword.value = ''
+  error.value = ''
 })
 
 async function submit(): Promise<void> {
-    error.value = ''
+  error.value = ''
 
-    if (!username.value.trim() || !password.value) {
-        error.value = 'Заполните все поля'
-        return
+  if (!username.value.trim() || !password.value) {
+    error.value = 'Заполните все поля'
+    return
+  }
+
+  if (isRegister.value) {
+    if (password.value.length < 8) {
+      error.value = 'Пароль должен содержать минимум 8 символов'
+      return
     }
 
-    if (isRegister.value) {
-        if (password.value.length < 8) {
-            error.value = 'Пароль должен содержать минимум 8 символов'
-            return
-        }
+    if (password.value !== confirmPassword.value) {
+      error.value = 'Пароли не совпадают'
+      return
+    }
+  }
 
-        if (password.value !== confirmPassword.value) {
-            error.value = 'Пароли не совпадают'
-            return
-        }
+  loading.value = true
+
+  try {
+    const credentials = {
+      username: username.value.trim(),
+      password: password.value
     }
 
-    loading.value = true
+    const response = isRegister.value ? await register(credentials) : await login(credentials)
 
-    try {
-        const credentials = {
-            username: username.value.trim(),
-            password: password.value
-        }
-
-        const response = isRegister.value
-          ? await register(credentials)
-          : await login(credentials)
-
-        auth.setAuth(response)
-        navigation.navigateTo('menu')
-    } catch (e) {
-        error.value = e instanceof Error
-          ? e.message
-          : 'Не удалось выполнить запрос'
-    } finally {
-        loading.value = false
-    }
+    auth.setAuth(response)
+    navigation.navigateTo('menu')
+  } catch (e) {
+    error.value = e instanceof Error ? e.message : 'Не удалось выполнить запрос'
+  } finally {
+    loading.value = false
+  }
 }
 
 function continueAsGuest(): void {
-    auth.logout()
-    navigation.navigateTo('menu')
+  auth.logout()
+  navigation.navigateTo('menu')
 }
 </script>
 
@@ -78,9 +72,7 @@ function continueAsGuest(): void {
       {{ isRegister ? 'Регистрация' : 'Вход' }}
     </h1>
 
-    <p class="screen-subtitle">
-      Твоя история начинается здесь
-    </p>
+    <p class="screen-subtitle">Твоя история начинается здесь</p>
 
     <form class="auth-panel" @submit.prevent="submit">
       <label>
@@ -99,9 +91,7 @@ function continueAsGuest(): void {
         <input
           v-model="password"
           type="password"
-          :autocomplete="isRegister
-            ? 'new-password'
-            : 'current-password'"
+          :autocomplete="isRegister ? 'new-password' : 'current-password'"
           :disabled="loading"
           required
         />
@@ -122,41 +112,20 @@ function continueAsGuest(): void {
         {{ error }}
       </p>
 
-      <button
-        class="ui-button ui-button--primary"
-        type="submit"
-        :disabled="loading"
-      >
-        {{
-          loading
-            ? 'Подождите...'
-            : isRegister
-              ? 'Создать аккаунт'
-              : 'Войти'
-        }}
+      <button class="ui-button ui-button--primary" type="submit" :disabled="loading">
+        {{ loading ? 'Подождите...' : isRegister ? 'Создать аккаунт' : 'Войти' }}
       </button>
 
       <button
         class="text-button"
         type="button"
         :disabled="loading"
-        @click="navigation.navigateTo(
-          isRegister ? 'login' : 'register'
-        )"
+        @click="navigation.navigateTo(isRegister ? 'login' : 'register')"
       >
-        {{
-          isRegister
-            ? 'Уже есть аккаунт? Войти'
-            : 'Нет аккаунта? Зарегистрироваться'
-        }}
+        {{ isRegister ? 'Уже есть аккаунт? Войти' : 'Нет аккаунта? Зарегистрироваться' }}
       </button>
 
-      <button
-        class="ui-button"
-        type="button"
-        :disabled="loading"
-        @click="continueAsGuest"
-      >
+      <button class="ui-button" type="button" :disabled="loading" @click="continueAsGuest">
         Продолжить как гость
       </button>
     </form>

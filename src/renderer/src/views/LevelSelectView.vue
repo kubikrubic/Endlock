@@ -7,24 +7,22 @@ const navigation = useNavigationStore()
 const session = useSessionStore()
 
 const locations: LocationOption[] = [
-    {
-        id: 'forest',
-        name: 'Лес',
-        description: 'Выживи среди деревьев, скрывающих древнее зло.',
-        available: true
-    },
-    {
-        id: 'dungeon',
-        name: 'Подземелье',
-        description: 'Спустись во тьму и брось вызов её обитателям.',
-        available: true
-    }
+  {
+    id: 'forest',
+    name: 'Лес',
+    description: 'Выживи среди деревьев, скрывающих древнее зло.',
+    available: true
+  },
+  {
+    id: 'dungeon',
+    name: 'Подземелье',
+    description: 'Спустись во тьму и брось вызов её обитателям.',
+    available: true
+  }
 ]
 
 function startGame(): void {
-  const location = locations.find(
-    item => item.id === session.selectedLocation
-  )
+  const location = locations.find((item) => item.id === session.selectedLocation)
 
   if (!location?.available) {
     return
@@ -39,9 +37,7 @@ function startGame(): void {
   <main class="screen">
     <h1 class="screen-title">Выбор локации</h1>
 
-    <p class="screen-subtitle">
-      Где начнётся твоё испытание?
-    </p>
+    <p class="screen-subtitle">Где начнётся твоё испытание?</p>
 
     <div class="location-list">
       <button
@@ -55,10 +51,7 @@ function startGame(): void {
         :disabled="!location.available"
         @click="session.selectLocation(location.id)"
       >
-        <div
-          class="location-preview"
-          :class="location.id"
-        ></div>
+        <div class="location-preview" :class="location.id"></div>
 
         <h2>{{ location.name }}</h2>
 
@@ -77,12 +70,7 @@ function startGame(): void {
     </div>
 
     <div class="screen-actions">
-      <button
-        class="ui-button"
-        @click="navigation.navigateTo('menu')"
-      >
-        Назад
-      </button>
+      <button class="ui-button" @click="navigation.navigateTo('menu')">Назад</button>
 
       <button
         class="ui-button ui-button--primary"
@@ -134,19 +122,11 @@ function startGame(): void {
 }
 
 .forest {
-  background: radial-gradient(
-    ellipse at top,
-    #4a6250,
-    #101d17 85%
-  );
+  background: radial-gradient(ellipse at top, #4a6250, #101d17 85%);
 }
 
 .dungeon {
-  background: radial-gradient(
-    ellipse at top,
-    #51445d,
-    #151019 85%
-  );
+  background: radial-gradient(ellipse at top, #51445d, #151019 85%);
 }
 
 .location-card h2 {

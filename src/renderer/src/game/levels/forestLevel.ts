@@ -84,7 +84,14 @@ export const FOREST_LEVEL: LevelConfig = {
       safeRadius: 250,
       borderPadding: 30
     },
-    0x5f081e57
+    0xd06e0bb1
   ),
+  visual: {
+    enemyScale: 2.6,
+    bossScale: 3.2,
+    obstacleScale: 2.8,
+    floorSpritePath: null,
+    obstacleSpritePath: null
+  },
   nextLevelId: 'dungeon'
 }

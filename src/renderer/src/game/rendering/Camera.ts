@@ -19,15 +19,9 @@ export class Camera {
     const maxX = Math.max(0, worldWidth - viewportWidth)
     const maxY = Math.max(0, worldHeight - viewportHeight)
 
-    this.position.x = Math.max(
-      0,
-      Math.min(maxX, target.x - viewportWidth / 2)
-    )
+    this.position.x = Math.max(0, Math.min(maxX, target.x - viewportWidth / 2))
 
-    this.position.y = Math.max(
-      0,
-      Math.min(maxY, target.y - viewportHeight / 2)
-    )
+    this.position.y = Math.max(0, Math.min(maxY, target.y - viewportHeight / 2))
   }
 
   worldToScreen(position: Vector2): Vector2 {

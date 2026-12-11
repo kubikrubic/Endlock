@@ -11,6 +11,10 @@ export type GameEvent =
       enemy: Enemy
     }
   | {
+      type: 'enemy-damaged'
+      enemy: Enemy
+    }
+  | {
       type: 'player-damaged'
       damage: number
     }
@@ -28,4 +32,9 @@ export type GameEvent =
     }
   | {
       type: 'boss-defeated'
+    }
+  | {
+      type: 'weapon-fired'
+      weaponId: string
+      soundPath?: string
     }

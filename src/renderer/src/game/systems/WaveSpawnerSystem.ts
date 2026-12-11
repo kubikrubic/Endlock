@@ -149,34 +149,19 @@ export class WaveSpawnerSystem implements GameSystem {
       for (let attempt = 0; attempt < SPAWN_ATTEMPTS; attempt += 1) {
         const angle = this.randomInRange(0, Math.PI * 2)
 
-        const position = this.createSpawnCandidate(
-          context,
-          enemyRadius,
-          distance,
-          angle
-        )
+        const position = this.createSpawnCandidate(context, enemyRadius, distance, angle)
 
-        if (this.isSpawnPositionValid(
-          context, viewport, position, enemyRadius
-        )) {
+        if (this.isSpawnPositionValid(context, viewport, position, enemyRadius)) {
           return position
         }
       }
 
       for (let index = 0; index < FALLBACK_ANGLE_COUNT; index += 1) {
-        const angle =
-          (index / FALLBACK_ANGLE_COUNT) * Math.PI * 2
+        const angle = (index / FALLBACK_ANGLE_COUNT) * Math.PI * 2
 
-        const position = this.createSpawnCandidate(
-          context,
-          enemyRadius,
-          distance,
-          angle
-        )
+        const position = this.createSpawnCandidate(context, enemyRadius, distance, angle)
 
-        if (this.isSpawnPositionValid(
-          context, viewport, position, enemyRadius
-        )) {
+        if (this.isSpawnPositionValid(context, viewport, position, enemyRadius)) {
           return position
         }
       }
@@ -185,11 +170,7 @@ export class WaveSpawnerSystem implements GameSystem {
     return null
   }
 
-  private isPositionVisible(
-    viewport: Viewport,
-    position: Vector2,
-    enemyRadius: number
-  ): boolean {
+  private isPositionVisible(viewport: Viewport, position: Vector2, enemyRadius: number): boolean {
     const padding = enemyRadius + SPAWN_VISIBILITY_PADDING
 
     return (

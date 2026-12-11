@@ -7,4 +7,5 @@ export interface PlayerStats {
   attackSpeedMultiplier: number
   defense: number
   pickupRadius: number
+  bonusAttacks: number // <-- новое поле: число дополнительных атак
 }

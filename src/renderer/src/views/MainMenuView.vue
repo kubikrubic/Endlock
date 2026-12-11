@@ -19,28 +19,17 @@ function closeWindow(): void {
     </p>
 
     <div class="menu-buttons">
-      <button @click="navigation.navigateTo('level-select')">
-        Играть
-      </button>
+      <button @click="navigation.navigateTo('character-select')">Играть</button>
 
-      <button @click="navigation.navigateTo('leaderboard')">
-        Таблица лидеров
-      </button>
+      <button @click="navigation.navigateTo('leaderboard')">Таблица лидеров</button>
 
-      <button
-        v-if="!auth.isAuthenticated"
-        @click="navigation.navigateTo('login')"
-      >
+      <button v-if="!auth.isAuthenticated" @click="navigation.navigateTo('login')">
         Войти в аккаунт
       </button>
 
-      <button v-else @click="auth.logout()">
-        Выйти из аккаунта
-      </button>
+      <button v-else @click="auth.logout()">Выйти из аккаунта</button>
 
-      <button @click="closeWindow">
-        Выйти из игры
-      </button>
+      <button @click="closeWindow">Выйти из игры</button>
     </div>
     <p class="version">Prototype · v0.1</p>
   </main>
@@ -54,11 +43,7 @@ function closeWindow(): void {
   justify-content: center;
   align-items: center;
 
-  background: radial-gradient(
-    ellipse at center,
-    #352027,
-    #0b0b10 80%
-  );
+  background: radial-gradient(ellipse at center, #352027, #0b0b10 80%);
 }
 
 h1 {

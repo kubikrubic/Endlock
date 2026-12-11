@@ -57,7 +57,7 @@ function createStandardSheet(
   }
 }
 
-export const PLAYER_SPRITE_KEY = 'warrior_1'
+export const PLAYER_SPRITE_KEY = 'ranger_1'
 
 export const SPRITE_SHEETS: Record<string, SpriteSheetConfig> = {
   warrior_1: createStandardSheet('right', { x: 6, y: 0, width: 21, height: 32 }),
@@ -67,6 +67,8 @@ export const SPRITE_SHEETS: Record<string, SpriteSheetConfig> = {
   ranger_1: createStandardSheet('right', { x: 6, y: 0, width: 26, height: 32 }),
   skeleton: createStandardSheet('right', { x: 7, y: 0, width: 20, height: 32 }),
   wizard_1: createStandardSheet('right', { x: 5, y: 0, width: 20, height: 32 }),
+  cleric_1: createStandardSheet('right', { x: 6, y: 0, width: 21, height: 32 }),
+  rogue_1: createStandardSheet('right', { x: 6, y: 0, width: 21, height: 32 }),
   minotaur: {
     frameWidth: 48,
     frameHeight: 48,

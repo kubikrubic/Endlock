@@ -10,62 +10,53 @@ const session = useSessionStore()
 const result = computed(() => session.finalSnapshot)
 
 const saveMessage = computed(() => {
-    switch (session.saveStatus) {
-        case 'saving':
-            return 'Сохранение результата...'
-        case 'saved':
-            return 'Результат сохранён в таблице лидеров'
-        case 'error':
-            return 'Не удалось подтвердить сохранение результата'
-        case 'guest':
-            return 'Результаты гостевых игр не сохраняются'
-        default:
-            return ''
-     }
+  switch (session.saveStatus) {
+    case 'saving':
+      return 'Сохранение результата...'
+    case 'saved':
+      return 'Результат сохранён в таблице лидеров'
+    case 'error':
+      return 'Не удалось подтвердить сохранение результата'
+    case 'guest':
+      return 'Результаты гостевых игр не сохраняются'
+    default:
+      return ''
+  }
 })
 
-const isVictory = computed(
-    () => result.value?.status === 'victory'
-)
+const isVictory = computed(() => result.value?.status === 'victory')
 
 const locationName = computed(() => {
-    switch (session.selectedLocation) {
-        case 'forest':
-            return 'Лес'
-        case 'dungeon':
-            return 'Подземелье'
-        default:
-            return 'Неизвестно'
-    }
+  switch (session.selectedLocation) {
+    case 'forest':
+      return 'Лес'
+    case 'dungeon':
+      return 'Подземелье'
+    default:
+      return 'Неизвестно'
+  }
 })
 
-function returnToMenu():void {
-    session.resetSession()
-    navigation.navigateTo('menu')
+function returnToMenu(): void {
+  session.resetSession()
+  navigation.navigateTo('menu')
 }
 
 function playAgain(): void {
-    session.clearResult()
-    navigation.navigateTo('level-select')
+  session.clearResult()
+  navigation.navigateTo('level-select')
 }
 </script>
 
 <template>
   <main class="screen">
     <template v-if="result">
-      <h1
-        class="screen-title result-title"
-        :class="{ victory: isVictory }"
-      >
+      <h1 class="screen-title result-title" :class="{ victory: isVictory }">
         {{ isVictory ? 'Победа' : 'Поражение' }}
       </h1>
 
       <p class="screen-subtitle">
-        {{
-          isVictory
-            ? 'Ты сумел пережить тьму!'
-            : 'Тьма оказалась сильнее...'
-        }}
+        {{ isVictory ? 'Ты сумел пережить тьму!' : 'Тьма оказалась сильнее...' }}
       </p>
 
       <div class="result-panel">
@@ -97,44 +88,23 @@ function playAgain(): void {
         </div>
       </div>
 
-      <p
-          class="save-status"
-          :class="session.saveStatus"
-          role="status"
-      >
-          {{ saveMessage }}
-      </p>    
+      <p class="save-status" :class="session.saveStatus" role="status">
+        {{ saveMessage }}
+      </p>
 
       <div class="result-actions">
-        <button
-          class="ui-button"
-          @click="returnToMenu"
-        >
-          Главное меню
-        </button>
+        <button class="ui-button" @click="returnToMenu">Главное меню</button>
 
-        <button
-          class="ui-button ui-button--primary"
-          @click="playAgain"
-        >
-          Играть снова
-        </button>
+        <button class="ui-button ui-button--primary" @click="playAgain">Играть снова</button>
       </div>
     </template>
 
     <template v-else>
       <h1 class="screen-title">Нет результатов</h1>
 
-      <p class="screen-subtitle">
-        Игровая сессия ещё не завершена.
-      </p>
+      <p class="screen-subtitle">Игровая сессия ещё не завершена.</p>
 
-      <button
-        class="ui-button"
-        @click="returnToMenu"
-      >
-        Главное меню
-      </button>
+      <button class="ui-button" @click="returnToMenu">Главное меню</button>
     </template>
   </main>
 </template>
@@ -205,19 +175,19 @@ function playAgain(): void {
 }
 
 .save-status {
-    margin: 16px 0 0;
-    min-height: 20px;
+  margin: 16px 0 0;
+  min-height: 20px;
 
-    font-size: 14px;
-    text-align: center;
-    color: #a99288;
+  font-size: 14px;
+  text-align: center;
+  color: #a99288;
 }
 
 .save-status.saved {
-    color: #8fbf91;
+  color: #8fbf91;
 }
 
 .save-status.error {
-    color: #e38b8b;
+  color: #e38b8b;
 }
 </style>

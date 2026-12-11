@@ -15,8 +15,7 @@ export interface GameSessionContext {
   disposeSession(): void
 }
 
-const gameSessionKey: InjectionKey<GameSessionContext> =
-  Symbol('GameSession')
+const gameSessionKey: InjectionKey<GameSessionContext> = Symbol('GameSession')
 
 /**
  * Создаёт контекст игровой сессии.

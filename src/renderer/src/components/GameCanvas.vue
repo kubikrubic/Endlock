@@ -3,11 +3,18 @@ import { ref, onMounted } from 'vue'
 
 import { GameEngine } from '../game/core/GameEngine'
 import type { LevelId } from '../game/types/LevelId'
+import type { CharacterId } from '../stores/session'
 import { useGameSession } from '../composables/useGameSession'
 
-const props = defineProps<{
-  levelId: LevelId
-}>()
+const props = withDefaults(
+  defineProps<{
+    levelId: LevelId
+    characterId?: CharacterId
+  }>(),
+  {
+    characterId: 'ranger_1'
+  }
+)
 
 const canvas = ref<HTMLCanvasElement | null>(null)
 
@@ -21,7 +28,7 @@ onMounted(() => {
   const engine = new GameEngine(canvas.value)
 
   attachSession(engine)
-  engine.start(props.levelId)
+  engine.start(props.levelId, props.characterId ?? 'ranger_1')
 })
 </script>
 

@@ -29,13 +29,12 @@ import { CollisionSystem } from '../systems/CollisionSystem'
 import { DeathEffectSystem } from '../systems/DeathEffectSystem'
 import { ProjectileLifetimeSystem } from '../systems/ProjectileLifetimeSystem'
 import { CleanupSystem } from '../systems/CleanupSystem'
-
+import { WeaponSystem } from '../weapons/WeaponSystem'
+import { ProgressionSystem } from '../progression/ProgressionSystem'
+import { SoundManager } from '../audio/SoundManager'
 import type { Upgrade } from '../progression/Upgrade'
 
-type PendingTransition =
-  | 'level-up'
-  | 'victory'
-  | 'defeat'
+type PendingTransition = 'level-up' | 'victory' | 'defeat'
 
 /**
  * Центральный компонент управления игровой сессией.
@@ -44,6 +43,7 @@ export class GameEngine implements GameSession {
   private world: GameWorld | null = null
   private context: GameContext | null = null
   private levelId: LevelId | null = null
+  private characterId = 'ranger_1'
 
   private disposed = false
 
@@ -54,17 +54,11 @@ export class GameEngine implements GameSession {
   private readonly events = new GameEventBus()
   private readonly idGenerator = new EntityIdGenerator()
 
-  private readonly damage = new DefaultDamageService(
-    this.events
-  )
+  private readonly damage = new DefaultDamageService(this.events)
 
-  private readonly worldFactory = new GameWorldFactory(
-    this.idGenerator
-  )
+  private readonly worldFactory = new GameWorldFactory(this.idGenerator)
 
-  private readonly loop = new GameLoop(
-    (deltaTime) => this.update(deltaTime)
-  )
+  private readonly loop = new GameLoop((deltaTime) => this.update(deltaTime))
 
   private readonly listeners = new Set<GameSnapshotListener>()
 
@@ -75,6 +69,8 @@ export class GameEngine implements GameSession {
   private snapshotTimer = 0
   private readonly snapshotInterval = 0.1
 
+  private readonly sound = new SoundManager()
+
   private readonly input: KeyboardInput
   private readonly renderer: CanvasRenderer
 
@@ -83,17 +79,14 @@ export class GameEngine implements GameSession {
     this.input = new KeyboardInput()
 
     this.events.subscribe((event) => {
-        this.handleEvent(event)
+      this.handleEvent(event)
     })
   }
 
   /**
    * Запускает новую игровую сессию.
    */
-  /**
- * Запускает новую игровую сессию.
- */
-  start(levelId: LevelId): void {
+  start(levelId: LevelId, characterId = 'ranger_1'): void {
     if (this.disposed) {
       return
     }
@@ -104,13 +97,14 @@ export class GameEngine implements GameSession {
 
     const level = this.resolveLevel(levelId)
     this.renderer.setTheme(level.theme)
-
+    this.sound.playMusic(level.theme === 'dungeon' ? 'dungeon' : 'forest')
     this.loop.stop()
     this.input.clear()
     this.idGenerator.reset()
 
     this.levelId = levelId
-    this.world = this.worldFactory.create(level)
+    this.characterId = characterId
+    this.world = this.worldFactory.create(level, this.characterId)
 
     const world = this.world
 
@@ -123,10 +117,7 @@ export class GameEngine implements GameSession {
     }
 
     // Создаём препятствия выбранного уровня.
-    this.world.obstacles = createObstacleEntities(
-      this.context,
-      level
-    )
+    this.world.obstacles = createObstacleEntities(this.context, level)
 
     // Создаём и инициализируем систему появления врагов.
     this.spawner = new WaveSpawnerSystem(level)
@@ -140,12 +131,14 @@ export class GameEngine implements GameSession {
       new EnemyAISystem(),
       new EnemyBehaviorSystem(),
       new BossBehaviorSystem(),
-      new MovementSystem(this.input),
       new EnemySeparationSystem(),
+      new MovementSystem(this.input),
       new ProjectileLifetimeSystem(),
       new CollisionSystem(),
-      new DeathEffectSystem(),
-      new CleanupSystem()
+      new CleanupSystem(),
+      new WeaponSystem(),
+      new ProgressionSystem(),
+      new DeathEffectSystem()
     )
 
     this.snapshotTimer = 0
@@ -166,6 +159,7 @@ export class GameEngine implements GameSession {
     }
 
     this.world.status = 'paused'
+    this.sound.pauseMusic()
     this.loop.stop()
     this.input.clear()
     this.publishSnapshot()
@@ -179,6 +173,7 @@ export class GameEngine implements GameSession {
       return
     }
 
+    this.sound.resumeMusic()
     this.world.status = 'running'
     this.loop.start()
     this.input.clear()
@@ -193,9 +188,7 @@ export class GameEngine implements GameSession {
       return
     }
 
-    const upgrade = this.pendingUpgrades.find(
-      (item) => item.id === upgradeId
-    )
+    const upgrade = this.pendingUpgrades.find((item) => item.id === upgradeId)
 
     if (upgrade === undefined) {
       return
@@ -222,6 +215,7 @@ export class GameEngine implements GameSession {
     this.loop.stop()
     this.input.clear()
     this.renderer.clear()
+    this.sound.stopMusic()
 
     this.spawner?.reset()
     this.spawner = null
@@ -240,16 +234,12 @@ export class GameEngine implements GameSession {
    */
   restart(): void {
     if (this.levelId !== null) {
-      this.start(this.levelId)
+      this.start(this.levelId, this.characterId)
     }
   }
 
   getSnapshot(): GameSnapshot {
-    return createGameSnapshot(
-      this.world,
-      this.levelId,
-      this.pendingUpgrades
-    )
+    return createGameSnapshot(this.world, this.levelId, this.pendingUpgrades)
   }
 
   subscribe(listener: GameSnapshotListener): () => void {
@@ -273,7 +263,7 @@ export class GameEngine implements GameSession {
     }
 
     this.disposed = true
-
+    this.sound.dispose()
     this.listeners.clear()
     this.stop()
     this.events.clear()
@@ -287,11 +277,7 @@ export class GameEngine implements GameSession {
    * Обновляет состояние игрового мира.
    */
   private update(deltaTime: number): void {
-    if (
-      this.context === null ||
-      this.world === null ||
-      this.world.status !== 'running'
-    ) {
+    if (this.context === null || this.world === null || this.world.status !== 'running') {
       return
     }
 
@@ -301,10 +287,7 @@ export class GameEngine implements GameSession {
     world.elapsedTime += deltaTime
 
     for (const system of this.systems) {
-      if (
-        this.context !== context ||
-        world.status !== 'running'
-      ) {
+      if (this.context !== context || world.status !== 'running') {
         break
       }
 
@@ -347,17 +330,28 @@ export class GameEngine implements GameSession {
     switch (event.type) {
       case 'enemy-killed':
         this.world.kills++
+        this.sound.playSfx('slayed')
+        break
+
+      case 'player-damaged':
+        this.sound.playSfx('hit')
         break
 
       case 'player-died':
+        this.sound.playSfx('slayed')
+        this.sound.playMusic('final')
         this.requestTransition('defeat')
         break
-
+      case 'enemy-damaged':
+        this.sound.playSfx('hit')
+        break
       case 'boss-defeated':
+        this.sound.playSfx('score')
+        this.sound.playMusic('final')
         this.requestTransition('victory')
         break
-
       case 'level-up':
+        this.sound.playSfx('lvl')
         if (event.upgrades.length === 0) {
           break
         }
@@ -365,15 +359,22 @@ export class GameEngine implements GameSession {
         this.pendingUpgrades = [...event.upgrades]
         this.requestTransition('level-up')
         break
+
+      default: {
+        const customEvent = event as { type: string; soundKey?: string }
+        if (customEvent.type === 'weapon-fired' && customEvent.soundKey) {
+          this.sound.playSfx(customEvent.soundKey)
+        } else if (customEvent.type === 'health-picked-up') {
+          this.sound.playSfx('healing')
+        }
+        break
+      }
     }
   }
-
   /**
    * Запоминает переход состояния с учётом приоритета.
    */
-  private requestTransition(
-    transition: PendingTransition
-  ): void {
+  private requestTransition(transition: PendingTransition): void {
     const priority: Record<PendingTransition, number> = {
       'level-up': 1,
       victory: 2,
@@ -382,8 +383,7 @@ export class GameEngine implements GameSession {
 
     if (
       this.pendingTransition === null ||
-      priority[transition] >
-      priority[this.pendingTransition]
+      priority[transition] > priority[this.pendingTransition]
     ) {
       this.pendingTransition = transition
     }
@@ -393,10 +393,7 @@ export class GameEngine implements GameSession {
    * Применяет запрошенный переход после обработки событий.
    */
   private applyPendingTransition(): void {
-    if (
-      this.world === null ||
-      this.pendingTransition === null
-    ) {
+    if (this.world === null || this.pendingTransition === null) {
       return
     }
 
@@ -449,4 +446,3 @@ export class GameEngine implements GameSession {
     return getLevelConfig(levelId)
   }
 }
-

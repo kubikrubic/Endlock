@@ -3,6 +3,14 @@ import type { BossSpawnConfig } from './BossSpawnConfig'
 import type { ObstacleConfig } from './ObstacleConfig'
 import type { WaveConfig } from './WaveConfig'
 
+export interface LevelVisualConfig {
+  readonly enemyScale?: number
+  readonly bossScale?: number
+  readonly obstacleScale?: number
+  readonly floorSpritePath?: string | null
+  readonly obstacleSpritePath?: string | null
+}
+
 /**
  * Основные параметры игрового уровня.
  */
@@ -20,4 +28,5 @@ export interface LevelConfig {
   boss: BossSpawnConfig
   obstacles: ObstacleConfig[]
   nextLevelId: string | null
+  visual?: LevelVisualConfig
 }
