@@ -123,8 +123,10 @@ export class GameEngine implements GameSession {
     this.spawner = new WaveSpawnerSystem(level)
     this.spawner.reset()
 
+    // Освобождаем ресурсы предыдущих игровых систем.
+    this.disposeSystems()
+
     // Регистрируем системы в порядке их выполнения.
-    this.systems.length = 0
 
     this.systems.push(
       this.spawner,
@@ -234,7 +236,7 @@ export class GameEngine implements GameSession {
 
     this.spawner?.reset()
     this.spawner = null
-    this.systems.length = 0
+    this.disposeSystems()
 
     this.world = null
     this.context = null
@@ -287,9 +289,18 @@ export class GameEngine implements GameSession {
     this.stop()
     this.events.clear()
 
-    this.systems.length = 0
-
     this.input.dispose()
+  }
+
+  /**
+   * Освобождает ресурсы игровых систем и очищает их список.
+   */
+  private disposeSystems(): void {
+    for (const system of this.systems) {
+      system.dispose?.()
+    }
+
+    this.systems.length = 0
   }
 
   /**
