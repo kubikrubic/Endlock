@@ -34,7 +34,11 @@ export type GameEvent =
       type: 'boss-defeated'
     }
   | {
-      type: 'weapon-fired'
-      weaponId: string
-      soundPath?: string
+    type: 'weapon-fired'
+    weaponId: string
+    soundKey?: string
+    }
+  | {
+    type: 'health-picked-up'
+    amount: number
     }

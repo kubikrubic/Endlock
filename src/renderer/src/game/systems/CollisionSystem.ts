@@ -219,7 +219,7 @@ export class CollisionSystem implements GameSystem {
           context.events.emit({
             type: 'health-picked-up',
             amount: pickup.value
-          } as never)
+          })
         }
       }
     }

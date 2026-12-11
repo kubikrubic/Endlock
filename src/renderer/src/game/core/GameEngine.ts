@@ -390,15 +390,15 @@ export class GameEngine implements GameSession {
         this.requestTransition('level-up')
         break
 
-      default: {
-        const customEvent = event as { type: string; soundKey?: string }
-        if (customEvent.type === 'weapon-fired' && customEvent.soundKey) {
-          this.sound.playSfx(customEvent.soundKey)
-        } else if (customEvent.type === 'health-picked-up') {
-          this.sound.playSfx('healing')
+      case 'weapon-fired':
+        if (event.soundKey) {
+          this.sound.playSfx(event.soundKey)
         }
         break
-      }
+
+      case 'health-picked-up':
+        this.sound.playSfx('healing')
+        break
     }
   }
   /**

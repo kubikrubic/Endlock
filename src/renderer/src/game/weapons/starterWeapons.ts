@@ -164,7 +164,7 @@ export class AutoRangedWeapon implements Weapon {
       type: 'weapon-fired',
       weaponId: this.id,
       soundKey: this.config.soundKey
-    } as never)
+    })
   }
 }
 
@@ -232,7 +232,7 @@ export class MeleeAreaWeapon implements Weapon {
       type: 'weapon-fired',
       weaponId: this.id,
       soundKey: this.config.soundKey
-    } as never)
+    })
   }
 
   private performAreaStrike(context: GameContext): void {
