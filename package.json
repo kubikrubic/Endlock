@@ -4,7 +4,7 @@
   "description": "Endlock — a dark fantasy survival action game",
   "main": "./out/main/index.js",
   "author": "Endlock Team",
-  "homepage": "https://github.com/kubikrubic/Game-kubikrubik",
+  "homepage": "https://github.com/kubikrubic/Endlock",
   "scripts": {
     "format": "prettier --write .",
     "lint": "eslint --cache .",

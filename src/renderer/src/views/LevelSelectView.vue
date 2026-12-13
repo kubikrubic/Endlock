@@ -70,7 +70,7 @@ function startGame(): void {
     </div>
 
     <div class="screen-actions">
-      <button class="ui-button" @click="navigation.navigateTo('menu')">Назад</button>
+      <button class="ui-button" @click="navigation.navigateTo('character-select')">Назад</button>
 
       <button
         class="ui-button ui-button--primary"
@@ -119,14 +119,17 @@ function startGame(): void {
 .location-preview {
   height: 180px;
   border-radius: 3px;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
 }
 
 .forest {
-  background: radial-gradient(ellipse at top, #4a6250, #101d17 85%);
+  background-image: url('../assets/game/previews/forest.png');
 }
 
 .dungeon {
-  background: radial-gradient(ellipse at top, #51445d, #151019 85%);
+  background-image: url('../assets/game/previews/dungeon.png');
 }
 
 .location-card h2 {
