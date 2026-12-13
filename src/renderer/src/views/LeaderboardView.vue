@@ -120,6 +120,8 @@ onMounted(loadLeaderboard)
 .table-container {
   max-height: 420px;
   overflow: auto;
+  scrollbar-width: thin;
+  scrollbar-color: #60444b #171218;
 }
 
 .leaderboard-table {
