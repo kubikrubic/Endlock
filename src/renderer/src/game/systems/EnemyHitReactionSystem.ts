@@ -1,7 +1,6 @@
 import type { GameContext } from '../core/GameContext'
 import type { GameSystem } from '../core/GameSystem'
 import type { Enemy } from '../entities/Enemy'
-import { getEnemyDefinition } from '../levels/enemyDefinitions'
 
 // TODO: баланс — длительность красной вспышки в секундах.
 const FLASH_DURATION = 0.12
@@ -74,11 +73,6 @@ export class EnemyHitReactionSystem implements GameSystem {
     for (const enemy of world.enemies) {
       const previousHealth = this.lastHealth.get(enemy) ?? enemy.maxHealth
       if (enemy.health < previousHealth) {
-        const definition = getEnemyDefinition(enemy.enemyType)
-        if (definition.oneHitKill && enemy.active && enemy.health > 0) {
-          context.damage.applyDamage(enemy, enemy.health)
-        }
-
         flashUntil.set(enemy, world.elapsedTime + FLASH_DURATION)
 
         if (!enemy.isBoss && enemy.active) {

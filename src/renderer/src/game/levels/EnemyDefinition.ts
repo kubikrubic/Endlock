@@ -13,7 +13,6 @@ export interface EnemyDefinition {
   isBoss: boolean
   behavior: 'chase' | 'ranged' | 'boss'
   spriteKey: string | null
-  oneHitKill?: boolean
   ranged?: RangedAttackConfig
   boss?: BossConfig
 }

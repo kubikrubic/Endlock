@@ -12,7 +12,8 @@ const RANGED_ATTACK_CONFIGS: Record<'archer' | 'mage', RangedAttackConfig> = {
     projectileSpeed: 320,
     projectileDamage: 6,
     projectileRadius: 5,
-    projectileLifetime: 2.5
+    projectileLifetime: 2.5,
+    projectileKind: 'arrow'
   },
   mage: {
     preferredDistance: 260,
@@ -22,7 +23,9 @@ const RANGED_ATTACK_CONFIGS: Record<'archer' | 'mage', RangedAttackConfig> = {
     projectileSpeed: 260,
     projectileDamage: 9,
     projectileRadius: 8,
-    projectileLifetime: 3
+    projectileLifetime: 3,
+    projectileKind: 'yellow-orb',
+    projectileColor: '#a78bfa'
   }
 }
 
@@ -179,33 +182,34 @@ export const ENEMY_DEFINITIONS: Record<string, EnemyDefinition> = {
     id: 'snake',
     name: 'Змей',
     radius: 18,
-    maxHealth: 8,
+    // HP снижено после добавления оружия: слабые враги гарантированно погибают от 1 урона.
+    maxHealth: 1,
     moveSpeed: 140,
     contactDamage: 4,
     experienceReward: 1,
     isBoss: false,
     behavior: 'chase',
-    spriteKey: 'snake',
-    oneHitKill: true
+    spriteKey: 'snake'
   },
   slime: {
     id: 'slime',
     name: 'Слизень',
     radius: 15,
-    maxHealth: 14,
+    // HP снижено после добавления оружия: слабые враги гарантированно погибают от 1 урона.
+    maxHealth: 1,
     moveSpeed: 90,
     contactDamage: 5,
     experienceReward: 1,
     isBoss: false,
     behavior: 'chase',
-    spriteKey: 'slime_1',
-    oneHitKill: true
+    spriteKey: 'slime_1'
   },
   orc: {
     id: 'orc',
     name: 'Орк',
     radius: 32,
-    maxHealth: 45,
+    // HP снижено после добавления оружия для настройки баланса.
+    maxHealth: 15,
     moveSpeed: 80,
     contactDamage: 10,
     experienceReward: 3,
@@ -217,7 +221,8 @@ export const ENEMY_DEFINITIONS: Record<string, EnemyDefinition> = {
     id: 'archer',
     name: 'Лучник',
     radius: 12,
-    maxHealth: 20,
+    // HP снижено после добавления оружия для настройки баланса.
+    maxHealth: 7,
     moveSpeed: 70,
     contactDamage: 4,
     experienceReward: 3,
@@ -230,7 +235,7 @@ export const ENEMY_DEFINITIONS: Record<string, EnemyDefinition> = {
     id: 'minotaur',
     name: 'Минотавр',
     radius: 96,
-    maxHealth: 1500,
+    maxHealth: 1000,
     moveSpeed: 70,
     contactDamage: 25,
     experienceReward: 0,
@@ -243,20 +248,21 @@ export const ENEMY_DEFINITIONS: Record<string, EnemyDefinition> = {
     id: 'armored-skeleton',
     name: 'Бронированный скелет',
     radius: 15,
-    maxHealth: 70,
+    // HP снижено после добавления оружия: слабые враги гарантированно погибают от 1 урона.
+    maxHealth: 1,
     moveSpeed: 75,
     contactDamage: 10,
     experienceReward: 4,
     isBoss: false,
     behavior: 'chase',
-    spriteKey: 'skeleton',
-    oneHitKill: true
+    spriteKey: 'skeleton'
   },
   mage: {
     id: 'mage',
     name: 'Маг',
     radius: 12,
-    maxHealth: 30,
+    // HP снижено после добавления оружия для настройки баланса.
+    maxHealth: 10,
     moveSpeed: 60,
     contactDamage: 4,
     experienceReward: 4,
@@ -269,7 +275,7 @@ export const ENEMY_DEFINITIONS: Record<string, EnemyDefinition> = {
     id: 'catacomb-lord',
     name: 'Владыка Катакомб',
     radius: 56,
-    maxHealth: 2500,
+    maxHealth: 2000,
     moveSpeed: 65,
     contactDamage: 30,
     experienceReward: 0,
