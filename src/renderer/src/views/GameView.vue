@@ -2,6 +2,7 @@
 import { watch, onMounted, onBeforeUnmount } from 'vue'
 
 import GameCanvas from '../components/GameCanvas.vue'
+import GameHud from '../components/GameHud.vue'
 
 import UpgradeSelection from '../components/UpgradeSelection.vue'
 
@@ -10,8 +11,6 @@ import { provideGameSession } from '../composables/useGameSession'
 import { useNavigationStore } from '../stores/navigation'
 import { useSessionStore } from '../stores/session'
 import { useAuthStore } from '../stores/auth.js'
-
-import { formatDuration } from '../utils/formatDuration.js'
 
 import { saveRun } from '../services/api.js'
 
@@ -130,23 +129,12 @@ onBeforeUnmount(() => {
         :character-id="sessionStore.selectedCharacter"
       />
 
-      <div v-if="snapshot" class="game-hud">
-        <div>
-          Здоровье:
-          {{ Math.ceil(snapshot.health) }}
-          / {{ snapshot.maxHealth }}
-        </div>
-
-        <div>Уровень: {{ snapshot.level }}</div>
-
-        <div>
-          Время:
-          {{ formatDuration(snapshot.elapsedTime) }}
-        </div>
-
-        <div>Очки: {{ snapshot.score }}</div>
-
-        <div>Убийства: {{ snapshot.kills }}</div>
+      <GameHud v-if="snapshot" :snapshot="snapshot" />
+      <div
+        v-if="snapshot?.status === 'running'"
+        class="controls-hint"
+      >
+        WASD / ↑ ↓ ← → — движение · Атака автоматически · Esc — пауза
       </div>
 
       <button
@@ -192,26 +180,6 @@ onBeforeUnmount(() => {
   overflow: hidden;
 }
 
-.game-hud {
-  position: absolute;
-  top: 16px;
-  left: 16px;
-
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-
-  padding: 16px;
-
-  border: 1px solid #60444b;
-  border-radius: 6px;
-
-  color: #e6d9c5;
-  background: rgba(17, 13, 18, 0.85);
-
-  pointer-events: none;
-}
-
 .pause-button {
   position: absolute;
   top: 16px;
@@ -247,5 +215,25 @@ onBeforeUnmount(() => {
 .pause-panel .screen-title {
   text-align: center;
   margin: 0 0 12px;
+}
+
+.controls-hint {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+
+  padding: 8px 16px;
+
+  border: 1px solid #60444b;
+  border-radius: 4px;
+
+  background: rgba(17, 13, 18, 0.8);
+  color: #e6d9c5;
+
+  font-size: 12px;
+  white-space: nowrap;
+
+  pointer-events: none;
 }
 </style>
