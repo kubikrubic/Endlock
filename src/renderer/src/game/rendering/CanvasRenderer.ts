@@ -14,7 +14,7 @@ import { PLAYER_SPRITE_KEY, SPRITE_SHEETS } from './spriteSheets'
 import { getEnemyAttack } from '../systems/enemyAttackState'
 //import { getProjectileStyle } from '../effects/projectileStyle'
 //import { drawBossAura, drawDebris, drawGroundEffects, drawProjectileImpacts } from './drawEffects'
-//import { getWorldEffects } from '../effects/worldEffects'
+import { getWorldEffects } from '../effects/worldEffects'
 import type { LevelTheme } from '../levels/obstacleVariants'
 import { pickObstacleVariant } from '../levels/obstacleVariants'
 import { OBSTACLE_SPRITES, drawObstacleSprite } from './obstacleSprites'
@@ -294,7 +294,7 @@ export class CanvasRenderer {
 
    // drawBossAura(this.context, world, (position) => this.camera.worldToScreen(position))
 
-    //this.drawDeathEffects(world)
+    this.drawDeathEffects(world)
 
     for (const enemy of world.enemies) {
       if (enemy.active) {
@@ -477,6 +477,59 @@ export class CanvasRenderer {
     }
 
     this.drawEntity(obstacle, '#52634b')
+  }
+
+  private drawDeathEffects(world: GameWorld): void {
+    const effects = getWorldEffects(world)
+
+    for (const effect of effects.deaths) {
+      const image = this.spriteLibrary.get(effect.spriteKey)
+      const config = SPRITE_SHEETS[effect.spriteKey]
+
+      if (!image || !config) {
+        continue
+      }
+
+      const elapsed = world.elapsedTime - effect.startTime
+      const progress = Math.max(
+        0,
+        Math.min(1, elapsed / effect.duration)
+      )
+
+      const fadeStart = effect.duration + effect.holdTime
+
+      const opacity = elapsed <= fadeStart
+        ? 1
+        : Math.max(0, 1 - (elapsed - fadeStart) / effect.fadeTime)
+
+      if (opacity <= 0) {
+        continue
+      }
+
+      const position = this.camera.worldToScreen({
+        x: effect.x,
+        y: effect.y
+      })
+
+      this.context.save()
+      this.context.globalAlpha = opacity
+
+      drawSprite(
+        this.context,
+        image,
+        config,
+        position,
+        effect,
+        world.elapsedTime,
+        'death',
+        effect.direction,
+        this.canvas.width,
+        this.canvas.height,
+        progress
+      )
+
+      this.context.restore()
+    }
   }
 
   private drawEnemy(enemy: Enemy, world: GameWorld): void {
