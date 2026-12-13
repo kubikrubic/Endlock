@@ -70,7 +70,7 @@ function startGame(): void {
     </div>
 
     <div class="screen-actions">
-      <button class="ui-button" @click="navigation.navigateTo('menu')">Назад</button>
+      <button class="ui-button" @click="navigation.navigateTo('character-select')">Назад</button>
 
       <button
         class="ui-button ui-button--primary"

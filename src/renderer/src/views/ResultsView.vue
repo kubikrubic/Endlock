@@ -59,7 +59,7 @@ function returnToMenu(): void {
 
 function playAgain(): void {
   session.clearResult()
-  navigation.navigateTo('level-select')
+  navigation.navigateTo('character-select')
 }
 </script>
 

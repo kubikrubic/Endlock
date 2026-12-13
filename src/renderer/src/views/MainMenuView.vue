@@ -31,7 +31,7 @@ function closeWindow(): void {
 
       <button @click="closeWindow">Выйти из игры</button>
     </div>
-    <p class="version">Prototype · v0.1</p>
+    <p class="version">Endlock · v1.0.0</p>
   </main>
 </template>
 
