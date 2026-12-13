@@ -12,6 +12,7 @@ import { SpriteLibrary } from './SpriteLibrary'
 import { drawSprite } from './drawSprite'
 import { PLAYER_SPRITE_KEY, SPRITE_SHEETS } from './spriteSheets'
 import { getEnemyAttack } from '../systems/enemyAttackState'
+import { isEnemyFlashing } from '../systems/EnemyHitReactionSystem'
 //import { getProjectileStyle } from '../effects/projectileStyle'
 //import { drawBossAura, drawDebris, drawGroundEffects, drawProjectileImpacts } from './drawEffects'
 //import { getWorldEffects } from '../effects/worldEffects'
@@ -528,7 +529,8 @@ export class CanvasRenderer {
         direction,
         this.canvas.width,
         this.canvas.height,
-        attack?.progress
+        attack?.progress,
+        isEnemyFlashing(enemy, world.elapsedTime)
       )
       if (DEBUG_DRAW_HITBOXES) {
         this.drawHitbox(position, enemy.radius)

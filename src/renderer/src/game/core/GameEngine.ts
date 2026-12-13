@@ -30,6 +30,7 @@ import { DeathEffectSystem } from '../systems/DeathEffectSystem'
 import { ProjectileLifetimeSystem } from '../systems/ProjectileLifetimeSystem'
 import { CleanupSystem } from '../systems/CleanupSystem'
 import { WeaponSystem } from '../weapons/WeaponSystem'
+import { EnemyHitReactionSystem } from '../systems/EnemyHitReactionSystem'
 import { ProgressionSystem } from '../progression/ProgressionSystem'
 import { SoundManager } from '../audio/SoundManager'
 import type { Upgrade } from '../progression/Upgrade'
@@ -138,6 +139,7 @@ export class GameEngine implements GameSession {
       new ProjectileLifetimeSystem(),
       new CollisionSystem(),
       new WeaponSystem(),
+      new EnemyHitReactionSystem(),
       new ProgressionSystem(),
       new DeathEffectSystem(),
       new CleanupSystem()

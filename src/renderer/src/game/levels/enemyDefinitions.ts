@@ -185,7 +185,8 @@ export const ENEMY_DEFINITIONS: Record<string, EnemyDefinition> = {
     experienceReward: 1,
     isBoss: false,
     behavior: 'chase',
-    spriteKey: 'snake'
+    spriteKey: 'snake',
+    oneHitKill: true
   },
   slime: {
     id: 'slime',
@@ -197,7 +198,8 @@ export const ENEMY_DEFINITIONS: Record<string, EnemyDefinition> = {
     experienceReward: 1,
     isBoss: false,
     behavior: 'chase',
-    spriteKey: 'slime_1'
+    spriteKey: 'slime_1',
+    oneHitKill: true
   },
   orc: {
     id: 'orc',
@@ -247,7 +249,8 @@ export const ENEMY_DEFINITIONS: Record<string, EnemyDefinition> = {
     experienceReward: 4,
     isBoss: false,
     behavior: 'chase',
-    spriteKey: 'skeleton'
+    spriteKey: 'skeleton',
+    oneHitKill: true
   },
   mage: {
     id: 'mage',
