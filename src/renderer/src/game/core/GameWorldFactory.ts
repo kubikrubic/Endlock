@@ -74,7 +74,7 @@ export class GameWorldFactory {
 
       level: 1,
       experience: 0,
-      experienceToNextLevel: 10
+      experienceToNextLevel: 25
     } as Player
   }
 }
