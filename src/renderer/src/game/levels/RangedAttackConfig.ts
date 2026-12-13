@@ -8,4 +8,6 @@ export interface RangedAttackConfig {
   projectileDamage: number
   projectileRadius: number
   projectileLifetime: number
+  projectileKind?: 'arrow' | 'slash-wave' | 'yellow-orb' | 'laser'
+  projectileColor?: string
 }

@@ -124,7 +124,7 @@ export class EnemyBehaviorSystem implements GameSystem {
   ): void {
     const directionX = distance === 0 ? 1 : dx / distance
     const directionY = distance === 0 ? 0 : dy / distance
-    const projectile: Projectile = {
+    const projectile: Projectile & { kind?: string; color?: string } = {
       id: context.createEntityId(),
       type: 'projectile',
       position: { ...enemy.position },
@@ -138,7 +138,9 @@ export class EnemyBehaviorSystem implements GameSystem {
       ownerType: 'enemy',
       damage: ranged.projectileDamage,
       lifetime: ranged.projectileLifetime,
-      piercing: 1
+      piercing: 1,
+      kind: ranged.projectileKind ?? 'arrow',
+      color: ranged.projectileColor
     }
     context.world.projectiles.push(projectile)
     markEnemyAttack(enemy, context.world.elapsedTime, RANGED_ATTACK_ANIMATION_DURATION)
