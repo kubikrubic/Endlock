@@ -3,6 +3,9 @@ import type { GameContext } from '../core/GameContext'
 import type { Entity } from '../entities/Entity'
 import type { Projectile } from '../entities/Projectile'
 
+// Высота масштабированного спрайта игрового персонажа.
+const PLAYER_SPRITE_HEIGHT = 64
+
 /**
  * Обрабатывает столкновения игровых сущностей.
  */
@@ -94,13 +97,18 @@ export class CollisionSystem implements GameSystem {
     }
 
     // После выталкивания возвращаем игрока в границы карты.
+    const minPlayerY = Math.max(
+      player.radius,
+      PLAYER_SPRITE_HEIGHT - player.radius
+    )
+
     player.position.x = Math.max(
       player.radius,
       Math.min(context.world.width - player.radius, player.position.x)
     )
 
     player.position.y = Math.max(
-      player.radius,
+      minPlayerY,
       Math.min(context.world.height - player.radius, player.position.y)
     )
   }
